@@ -1,0 +1,165 @@
+---
+import CodeWindow from '@components/CodeWindow.astro';
+import { walkthroughLanguages, type WalkthroughLanguageId } from '@data/howItWorks';
+
+export interface LanguageCodeItem {
+  filename: string;
+  caption?: string;
+  code: string;
+  language?: string;
+}
+
+interface Props {
+  idPrefix: string;
+  label: string;
+  items: Record<WalkthroughLanguageId, LanguageCodeItem>;
+  copy?: boolean;
+}
+
+const { idPrefix, label, items, copy = true } = Astro.props;
+---
+
+<div class="hw-code-deck" data-lang-deck>
+  <div class="hw-code-deck__bar" data-lang-tablist-wrap hidden>
+    <div class="hw-code-deck__tabs" role="tablist" aria-label={label}>
+      {walkthroughLanguages.map((lang, index) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${idPrefix}-tab-${lang.id}`}
+          aria-controls={`${idPrefix}-panel-${lang.id}`}
+          aria-selected={index === 0 ? 'true' : 'false'}
+          tabindex={index === 0 ? '0' : '-1'}
+          data-lang-tab={lang.id}
+          style={`--lang-accent: ${lang.accent}`}
+        >
+          <span class="hw-lang-dot" aria-hidden="true"></span>
+          {lang.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  {walkthroughLanguages.map((lang, index) => {
+    const item = items[lang.id];
+    return (
+      <div
+        class="hw-code-deck__panel"
+        id={`${idPrefix}-panel-${lang.id}`}
+        role="tabpanel"
+        aria-labelledby={`${idPrefix}-tab-${lang.id}`}
+        data-lang-panel={lang.id}
+        hidden={index !== 0}
+      >
+        {item.caption && (
+          <p class="hw-code-deck__caption">
+            <span style={`--lang-accent: ${lang.accent}`}>{lang.libraryName}</span>
+            {item.caption}
+          </p>
+        )}
+        <CodeWindow
+          code={item.code}
+          filename={item.filename}
+          language={item.language ?? lang.shikiLang}
+          copy={copy}
+        />
+      </div>
+    );
+  })}
+</div>
+
+<style>
+  .hw-code-deck {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+  }
+  .hw-code-deck [hidden] {
+    display: none !important;
+  }
+  .hw-code-deck__tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .hw-code-deck__tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--ink-raised);
+    color: var(--muted-bright);
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 700;
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+  .hw-code-deck__tabs button:hover {
+    border-color: var(--hw-accent);
+    color: var(--text);
+  }
+  .hw-code-deck__tabs button[aria-selected='true'] {
+    border-color: var(--hw-accent);
+    background: color-mix(in srgb, var(--hw-accent) 16%, var(--ink-raised));
+    color: var(--text);
+  }
+  .hw-code-deck__tabs button:focus-visible {
+    outline: 2px solid var(--hw-cyan);
+    outline-offset: 2px;
+  }
+  .hw-lang-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--lang-accent, var(--hw-accent));
+    flex-shrink: 0;
+  }
+  .hw-code-deck__panel {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+  }
+  .hw-code-deck__caption {
+    color: var(--muted-bright);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+  .hw-code-deck__caption span {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hw-accent) 14%, var(--ink-soft));
+    color: var(--hw-accent);
+    font-size: 0.68rem;
+    font-weight: 760;
+    letter-spacing: 0.04em;
+  }
+  .hw-code-deck :global(.code-window) {
+    height: auto;
+    min-height: 0;
+  }
+  .hw-code-deck :global(.code-window__body pre) {
+    max-height: 480px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  @media (max-width: 760px) {
+    .hw-code-deck__tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .hw-code-deck__tabs button {
+      flex: 0 0 auto;
+    }
+  }
+</style>

@@ -1,0 +1,438 @@
+---
+import InlineCode from '@components/InlineCode.astro';
+import { realTrace } from '@data/howItWorks';
+---
+
+<div class="evidence-lab" data-evidence-lab>
+  <div class="ide-frame">
+    <div class="ide-titlebar">
+      <span class="window-dots" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+      </span>
+      <strong>real fixture / ArchUnitTS</strong>
+      <button type="button" data-run-trace>
+        Replay trace
+      </button>
+    </div>
+    <div class="ide-body">
+      <aside aria-label="Fixture files">
+        <span>layered-arch-1</span>
+        <span>src/</span>
+        <button type="button" class="active">
+          ui/ui.ts
+        </button>
+        <span>db/db.ts</span>
+        <span>tsconfig.json</span>
+      </aside>
+      <div class="ide-editor code-window">
+        <div class="ide-tab">ui.ts</div>
+        <pre aria-label="The real TypeScript fixture source"><code><span class="token-comment">// This import is a violation!</span>
+<span class="token-keyword">import</span> <span class="token-punctuation">&#123;</span> startDb <span class="token-punctuation">&#125;</span> <span class="token-keyword">from</span> <span class="token-string">'../db/db'</span>;
+
+<span class="token-keyword">export function</span> <span class="token-function">openUi</span><span class="token-punctuation">()</span> <span class="token-punctuation">&#123;</span>
+  console.log<span class="token-punctuation">(</span><span class="token-string">'Opened UI'</span><span class="token-punctuation">)</span>;
+  startDb<span class="token-punctuation">()</span>;
+<span class="token-punctuation">&#125;</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab-graph" data-lab-graph data-edge-ready>
+    <div class="lab-status">
+      <span data-lab-step>Captured trace complete</span>
+      <strong>directed dependency graph</strong>
+    </div>
+    <svg
+      viewBox="0 0 760 410"
+      role="img"
+      aria-label="A real TypeScript import becoming a directed graph edge"
+    >
+      <defs>
+        <marker id="deep-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+          <path d="M0 0L9 4.5L0 9z"></path>
+        </marker>
+      </defs>
+      <path
+        class="lab-edge"
+        d="M260 210C355 120 450 120 535 205"
+        marker-end="url(#deep-arrow)"
+      ></path>
+      <g class="lab-node lab-node--source">
+        <rect x="70" y="145" width="205" height="128" rx="18"></rect>
+        <text x="95" y="184">
+          NODE A
+        </text>
+        <text x="95" y="220">
+          src/ui/ui.ts
+        </text>
+        <text x="95" y="247">
+          imports ../db/db
+        </text>
+      </g>
+      <g class="lab-node lab-node--target">
+        <rect x="515" y="145" width="190" height="128" rx="18"></rect>
+        <text x="540" y="184">
+          NODE B
+        </text>
+        <text x="540" y="220">
+          src/db/db.ts
+        </text>
+        <text x="540" y="247">
+          internal target
+        </text>
+      </g>
+      <g class="lab-edge-card">
+        <rect x="282" y="270" width="230" height="100" rx="15"></rect>
+        <text x="307" y="305">
+          EDGE A → B
+        </text>
+        <text x="307" y="332">
+          external: false
+        </text>
+        <text x="307" y="353">
+          kinds: value, named
+        </text>
+      </g>
+    </svg>
+    <p>
+      The arrow points from the importing file to the target file. Reversing direction reverses the
+      architectural dependency.
+    </p>
+  </div>
+
+  <div class="evidence-terminal code-window" data-evidence-terminal>
+    <div class="terminal-bar">
+      <span>archunit debug output (real captured run)</span>
+      <span>132 raw edges → 124 projected → 1 violation</span>
+    </div>
+    <pre role="log" aria-live="off" tabindex="0"><code>{realTrace.map((line, index) => (
+      <span class={'log-line log-line--' + line.level} data-log-line={index}>{line.text}</span>
+    ))}</code></pre>
+    <div class="terminal-foot">
+      <p>
+        Captured from ArchUnitTS’s layered-architecture fixture. Only the machine-specific prefix
+        was shortened to <InlineCode code="<repo>" language="text" />. Notice how the TypeScript
+        program sees 199 files (2 project files plus 197 declaration files), extracts 132 raw edges,
+        groups them into 124 projected edges, and flags the forbidden UI-to-DB import.
+      </p>
+      <p class="trace-status" data-trace-status aria-live="polite">
+        Complete trace shown. Replay it to follow the pipeline one step at a time.
+      </p>
+      <button type="button" data-show-trace>
+        Show complete trace
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .evidence-lab {
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: var(--ink-raised);
+    overflow: hidden;
+  }
+  .ide-frame {
+    min-width: 0;
+    border-right: 1px solid var(--line);
+  }
+  .ide-titlebar,
+  .terminal-bar,
+  .ide-tab {
+    display: flex;
+    min-height: 48px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+  }
+  .ide-titlebar {
+    gap: 14px;
+  }
+  .ide-titlebar strong {
+    color: var(--muted-bright);
+    font-size: 0.74rem;
+    font-weight: 650;
+  }
+  .ide-titlebar button,
+  .terminal-foot button {
+    margin-left: auto;
+    padding: 8px 13px;
+    border: 1px solid color-mix(in srgb, var(--hw-accent) 60%, transparent);
+    border-radius: 8px;
+    background: var(--lime-soft);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 720;
+  }
+  [data-run-trace],
+  [data-show-trace] {
+    display: none;
+  }
+  [data-enhanced] [data-run-trace],
+  [data-enhanced] [data-show-trace] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ide-titlebar button:disabled {
+    cursor: wait;
+    opacity: 0.62;
+  }
+  .ide-body {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+    min-height: 310px;
+  }
+  .ide-body aside {
+    display: flex;
+    padding: 18px 10px;
+    border-right: 1px solid var(--line);
+    color: var(--muted);
+    flex-direction: column;
+    gap: 10px;
+    font:
+      0.68rem/1.35 ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .ide-body aside span,
+  .ide-body aside button {
+    padding: 0 8px;
+  }
+  .ide-body aside button {
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font-weight: 700;
+  }
+  .ide-editor {
+    background: #0d1117;
+    border: 0;
+    border-radius: 0;
+  }
+  .ide-editor pre {
+    padding: 22px;
+    overflow-x: auto;
+    color: #e1e4e8;
+    font:
+      0.78rem/1.75 ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .ide-tab {
+    width: max-content;
+    border-right: 1px solid rgba(127, 169, 225, 0.16);
+    color: #c9d1d9;
+    font:
+      0.7rem ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .token-comment {
+    color: #8b949e;
+  }
+  .token-keyword {
+    color: #ff7b72;
+  }
+  .token-string {
+    color: #a5d6ff;
+  }
+  .token-function {
+    color: #d2a8ff;
+  }
+  .token-punctuation {
+    color: #c9d1d9;
+  }
+  .lab-graph {
+    min-width: 0;
+    padding: 16px;
+  }
+  .lab-status {
+    display: flex;
+    color: var(--muted);
+    font-size: 0.68rem;
+    justify-content: space-between;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .lab-status span {
+    color: var(--hw-cyan);
+  }
+  .lab-graph svg {
+    width: 100%;
+    height: auto;
+    margin-top: 8px;
+  }
+  .lab-graph .lab-edge {
+    fill: none;
+    stroke: var(--hw-accent);
+    stroke-dasharray: 7 8;
+    stroke-width: 3;
+    opacity: 0.25;
+    transition: opacity 260ms ease;
+  }
+  .lab-graph[data-edge-ready] .lab-edge {
+    opacity: 1;
+    animation: edge-flow 1.2s linear infinite;
+  }
+  .lab-graph marker path {
+    fill: var(--hw-accent);
+  }
+  .lab-node rect,
+  .lab-edge-card rect {
+    fill: var(--ink-soft);
+    stroke: var(--line-strong);
+  }
+  .lab-node text,
+  .lab-edge-card text {
+    fill: var(--muted-bright);
+    font:
+      14px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .lab-node text:first-of-type,
+  .lab-edge-card text:first-of-type {
+    fill: var(--hw-accent);
+    font-size: 11px;
+    font-weight: 760;
+    letter-spacing: 0.1em;
+  }
+  .lab-graph > p {
+    padding: 0 12px 8px;
+    color: var(--muted-bright);
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+  .evidence-terminal {
+    grid-column: 1 / -1;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: #05070b;
+  }
+  .terminal-bar {
+    color: #8b98ab;
+    font:
+      0.68rem ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom-color: rgba(127, 169, 225, 0.14);
+  }
+  .evidence-terminal pre {
+    min-height: 240px;
+    max-height: 330px;
+    margin: 0;
+    padding: 20px;
+    overflow: auto;
+    color: #d8e0eb;
+    font:
+      0.74rem/1.68 ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    white-space: pre-wrap;
+  }
+  .log-line {
+    display: block;
+    border-left: 2px solid transparent;
+    padding-left: 8px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    transition:
+      opacity 140ms ease,
+      background-color 140ms ease,
+      border-color 140ms ease;
+  }
+  [data-running] .log-line:not([data-active]):not([data-complete]) {
+    opacity: 0.52;
+  }
+  [data-running] .log-line[data-complete] {
+    opacity: 0.75;
+  }
+  .log-line[data-active] {
+    border-color: #74d1ff;
+    background: rgba(105, 167, 255, 0.14);
+    opacity: 1;
+  }
+  .log-line--debug {
+    color: #9eb0c9;
+  }
+  .log-line--info {
+    color: #8ecfff;
+  }
+  .log-line--warn {
+    color: #ffad98;
+  }
+  .terminal-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 16px 20px;
+    border-top: 1px solid rgba(127, 169, 225, 0.14);
+    color: #95a3b8;
+    align-items: center;
+    gap: 16px 24px;
+  }
+  .terminal-foot p {
+    font-size: 0.74rem;
+    line-height: 1.56;
+  }
+  .terminal-foot > p:first-child {
+    grid-column: 1 / -1;
+  }
+  .terminal-foot .trace-status {
+    color: #c5d3e6;
+  }
+  .terminal-foot button {
+    color: #f5f8fc;
+    background: rgba(105, 167, 255, 0.16);
+  }
+  @keyframes edge-flow {
+    to {
+      stroke-dashoffset: -30;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lab-graph[data-edge-ready] .lab-edge {
+      animation: none;
+    }
+  }
+  @media (max-width: 1020px) {
+    .evidence-lab {
+      grid-template-columns: 1fr;
+    }
+    .ide-frame {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+  @media (max-width: 760px) {
+    .ide-body {
+      grid-template-columns: 1fr;
+    }
+    .ide-body aside {
+      display: none;
+    }
+    .terminal-foot {
+      grid-template-columns: 1fr;
+    }
+    .terminal-foot button {
+      margin-left: 0;
+      justify-self: start;
+    }
+  }
+</style>

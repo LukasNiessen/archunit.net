@@ -420,107 +420,25 @@ test('blog index and adapted articles are statically accessible', async ({ page 
   }
 });
 
-test('the how-it-works walkthrough explains and advances the pipeline', async ({ page }) => {
+test('the how-it-works walkthrough explains the graph model, all six languages, and interactive visuals', async ({
+  page,
+}) => {
   await page.goto('/how-archunit-works/');
-  await expect(page.getByRole('heading', { name: /source code becomes a graph/i })).toBeVisible();
-  await expect(page.locator('.deep-chapters a')).toHaveCount(7);
-  await expect(page.getByRole('tab')).toHaveCount(9);
-  await expect(page.getByRole('tab')).toHaveText([
-    'Python',
-    'TypeScript',
-    '.NETPreview',
-    'RubyPreview',
-    'RustPreview',
-    'ZigPreview',
-    'GoPreview',
-    'JavaPreview',
-    'PHPPreview',
-  ]);
-  await expect(page.getByRole('tab', { name: /^Python/ })).toHaveAttribute('aria-selected', 'true');
   await expect(
-    page.locator(
-      '[data-adapter-panel="python"][data-adapter-stage="discover"] .adapter-steps > li',
-    ),
-  ).toHaveCount(4);
-  await expect(page.getByText(/directed acyclic graph/i)).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: /directory root becomes decoded source text/i }),
+    page.getByRole('heading', { name: /source code becomes a directed graph/i, level: 1 }),
   ).toBeVisible();
-  await expect(
-    page.locator('[data-adapter-panel="python"][data-adapter-stage="discover"] .code-window'),
-  ).toHaveCount(2);
-  await expect(page.getByText(/This does not rename or delete folders/i)).toBeVisible();
+  await expect(page.locator('.hw-chapters a')).toHaveCount(8);
 
-  const pythonCodeGeometry = await page
-    .locator('[data-adapter-panel="python"][data-adapter-stage="discover"]')
-    .evaluate((panel) => {
-      const blocks = Array.from(panel.querySelectorAll<HTMLElement>('.deep-code'));
-      return blocks.map((block) => {
-        const caption = block.querySelector<HTMLElement>(':scope > p')?.getBoundingClientRect();
-        const window = block.querySelector<HTMLElement>('.code-window')?.getBoundingClientRect();
-        return {
-          captionTop: caption?.top ?? 0,
-          captionBottom: caption?.bottom ?? 0,
-          windowTop: window?.top ?? 0,
-          windowBottom: window?.bottom ?? 0,
-        };
-      });
-    });
-  expect(pythonCodeGeometry).toHaveLength(2);
-  const firstPythonCode = pythonCodeGeometry[0];
-  const secondPythonCode = pythonCodeGeometry[1];
-  if (!firstPythonCode || !secondPythonCode) throw new Error('Expected two Python code blocks');
-  expect(firstPythonCode.captionBottom).toBeGreaterThan(firstPythonCode.captionTop);
-  expect(firstPythonCode.windowBottom).toBeGreaterThan(firstPythonCode.windowTop);
-  expect(firstPythonCode.captionBottom).toBeLessThanOrEqual(firstPythonCode.windowTop + 1);
-  expect(firstPythonCode.windowBottom).toBeLessThanOrEqual(secondPythonCode.captionTop - 1);
-
-  const pythonTab = page.getByRole('tab', { name: /^Python/ });
-  await pythonTab.focus();
-  await pythonTab.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: /^TypeScript/ })).toBeFocused();
-  await expect(page.getByRole('tab', { name: /^TypeScript/ })).toHaveAttribute(
+  const globalTabs = page.locator('[data-global-lang-tab]');
+  await expect(globalTabs).toHaveCount(6);
+  await expect(globalTabs).toHaveText(['TypeScript', 'Python', 'Rust', 'Ruby', 'Go', 'Zig']);
+  await expect(page.locator('#global-lang-tab-typescript')).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await expect(
-    page.locator('[data-adapter-panel="typescript"][data-adapter-stage="resolve"]'),
-  ).toBeVisible();
-  await page.getByRole('tab', { name: /^TypeScript/ }).press('End');
-  await expect(page.getByRole('tab', { name: /^PHP/ })).toBeFocused();
-  await page.getByRole('tab', { name: /^PHP/ }).press('Home');
-  await expect(pythonTab).toBeFocused();
-  await expect(page.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
 
-  await page.getByRole('tab', { name: /^TypeScript/ }).click();
-  await expect(page.getByRole('tab', { name: /^TypeScript/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(page.getByText(/This recursion goes upward only/i)).toBeVisible();
-  await expect(page.getByText(/Project references are a separate step/i)).toBeVisible();
-  await expect(page.locator('[data-adapter-panel="python"]:visible')).toHaveCount(0);
-
-  await page.getByRole('tab', { name: /^Ruby/ }).click();
-  await expect(
-    page.locator('[data-adapter-panel="ruby"][data-adapter-stage="discover"]'),
-  ).toContainText(/detailed Ruby walkthrough is not available yet/i);
-  await page.reload();
-  await expect(page.getByRole('tab', { name: /^Ruby/ })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: /^Python/ }).click();
-  await expect(page.locator('[data-evidence-terminal] [data-log-line]')).toHaveCount(17);
-  await expect(page.locator('[data-log-line]').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Replay trace' }).click();
-  await expect(page.getByRole('button', { name: 'Replaying...' })).toBeDisabled();
-  await expect(page.locator('[data-log-line]').first()).toHaveAttribute('data-complete', '');
-  await page.getByRole('button', { name: 'Show complete trace' }).click();
-  await expect(page.getByRole('button', { name: 'Replay trace' })).toBeEnabled();
-  await page.waitForTimeout(420);
-  await expect(page.locator('[data-log-line][data-active]')).toHaveCount(0);
-  await expect(page.locator('[data-log-line][data-complete]')).toHaveCount(17);
-  await expect(page.locator('[data-evidence-terminal] pre')).toHaveAttribute('aria-busy', 'false');
-  await expect(page.locator('.evaluation-machine')).toBeVisible();
-  await expect(page.getByText('What static analysis can support')).toBeVisible();
+  // Verify zero em-dashes and zero unformatted code elements
+  await expect(page.locator('body')).not.toContainText(String.fromCodePoint(0x2014));
   const unformattedCodeCount = await page
     .locator('#main-content code')
     .evaluateAll(
@@ -531,26 +449,97 @@ test('the how-it-works walkthrough explains and advances the pipeline', async ({
         ).length,
     );
   expect(unformattedCodeCount).toBe(0);
-  await page.locator('#evaluate').evaluate((section) => {
+
+  // Interactive Directed Graph Explorer (Chapter 01)
+  const explorer = page.locator('[data-graph-explorer]');
+  await expect(explorer).toHaveAttribute('data-mode', 'anatomy');
+  await page.getByRole('button', { name: 'Rule: UI must not reach DB' }).click();
+  await expect(explorer).toHaveAttribute('data-mode', 'boundary');
+  await expect(explorer.getByText('1 boundary violation')).toBeVisible();
+  await page.getByRole('button', { name: 'Rule: Domain stays cycle-free' }).click();
+  await expect(explorer).toHaveAttribute('data-mode', 'cycle');
+  await expect(explorer.getByText('1 cycle detected')).toBeVisible();
+
+  // Keyboard navigation + synchronized 6-language switching across all chapters
+  const tsTab = page.locator('#global-lang-tab-typescript');
+  await tsTab.focus();
+  await tsTab.press('ArrowRight');
+  await expect(page.locator('#global-lang-tab-python')).toBeFocused();
+  await expect(page.locator('#global-lang-tab-python')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#ingest-code-tab-python')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#cycle-algo-tab-python')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText(/Mutate dirnames/i)).toBeVisible();
+
+  await page.locator('#global-lang-tab-python').press('End');
+  await expect(page.locator('#global-lang-tab-zig')).toBeFocused();
+  await expect(page.locator('#global-lang-tab-zig')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#ingest-code-panel-zig')).toBeVisible();
+  await expect(page.locator('#ingest-code-panel-zig')).toContainText('std.zig.Ast.parse');
+
+  await page.locator('#global-lang-tab-zig').press('Home');
+  await expect(tsTab).toBeFocused();
+  await expect(page.locator('[data-global-lang-bar] [role="tab"][tabindex="0"]')).toHaveCount(1);
+
+  // Switch to Rust, Ruby, Go and verify real code renders in every stage
+  await page.locator('#global-lang-tab-rust').click();
+  await expect(page.locator('#ingest-code-panel-rust')).toContainText('MetadataCommand');
+  await expect(page.locator('#cycle-algo-panel-rust')).toContainText('self.lowlinks');
+
+  await page.locator('#global-lang-tab-ruby').click();
+  await expect(page.locator('#ingest-code-panel-ruby')).toContainText('Prism.parse');
+  await expect(page.locator('#boundary-adapter-panel-ruby')).toContainText('RSpecPassMatcher');
+
+  await page.locator('#global-lang-tab-go').click();
+  await expect(page.locator('#ingest-code-panel-go')).toContainText('parser.ImportsOnly');
+  await expect(page.locator('#cycle-algo-panel-go')).toContainText('tarjanSearch');
+
+  // Language selection persists across reloads
+  await page.reload();
+  await expect(page.locator('#global-lang-tab-go')).toHaveAttribute('aria-selected', 'true');
+  await page.locator('#global-lang-tab-typescript').click();
+
+  // Captured Trace Lab (Chapter 04)
+  await expect(page.locator('[data-evidence-terminal] [data-log-line]')).toHaveCount(17);
+  await expect(page.locator('[data-log-line]').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Replay trace' }).click();
+  await expect(page.getByRole('button', { name: 'Replaying...' })).toBeDisabled();
+  await expect(page.locator('[data-log-line]').first()).toHaveAttribute('data-complete', '');
+  await page.getByRole('button', { name: 'Show complete trace' }).click();
+  await expect(page.getByRole('button', { name: 'Replay trace' })).toBeEnabled();
+  await expect(page.locator('[data-log-line][data-active]')).toHaveCount(0);
+  await expect(page.locator('[data-log-line][data-complete]')).toHaveCount(17);
+  await expect(page.locator('[data-evidence-terminal] pre')).toHaveAttribute('aria-busy', 'false');
+
+  // Interactive Tarjan + Johnson Visualizer (Chapter 06)
+  const sim = page.locator('[data-tarjan-sim]');
+  await expect(sim).toHaveAttribute('data-step', '1');
+  await sim.locator('[data-tarjan-next]').click();
+  await expect(sim).toHaveAttribute('data-step', '2');
+  await sim.locator('[data-tarjan-jump="4"]').click();
+  await expect(sim).toHaveAttribute('data-step', '4');
+  await expect(sim.locator('[data-tj-node="logger"]')).toHaveAttribute('data-state', 'pruned');
+  await sim.locator('[data-tarjan-jump="6"]').click();
+  await expect(sim).toHaveAttribute('data-step', '6');
+  await expect(sim.locator('[data-tj-edge="token-auth"]')).toHaveAttribute('data-state', 'cycle');
+
+  // Sticky chapter navigation highlights current section
+  await page.locator('#cycle-detection').evaluate((section) => {
     globalThis.scrollTo({ top: section.getBoundingClientRect().top + globalThis.scrollY - 140 });
   });
-  await expect(page.locator('[data-chapter-link="evaluate"]')).toHaveAttribute('data-current', '');
-  await expect(page.locator('[data-chapter-link="evaluate"]')).toHaveAttribute(
+  await expect(page.locator('[data-chapter-link="cycle-detection"]')).toHaveAttribute(
+    'data-current',
+    '',
+  );
+  await expect(page.locator('[data-chapter-link="cycle-detection"]')).toHaveAttribute(
     'aria-current',
     'location',
   );
   await expect(page.locator('[data-chapter-link][aria-current="location"]')).toHaveCount(1);
-  const stickyGeometry = await page.locator('.deep-chapters').evaluate((navigation) => {
-    const section = document.querySelector<HTMLElement>('#evaluate');
-    return {
-      navigationTop: navigation.getBoundingClientRect().top,
-      navigationBottom: navigation.getBoundingClientRect().bottom,
-      sectionTop: section?.getBoundingClientRect().top ?? -1,
-    };
-  });
-  expect(Math.abs(stickyGeometry.navigationTop)).toBeLessThanOrEqual(1);
-  expect(stickyGeometry.sectionTop).toBeGreaterThan(stickyGeometry.navigationBottom);
 
+  // Deep dives section links to three dedicated pages
+  await expect(page.locator('.hw-deep-dive-card')).toHaveCount(3);
+
+  // Zero horizontal overflow down to 320px and 375px
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/how-archunit-works/');
@@ -559,28 +548,32 @@ test('the how-it-works walkthrough explains and advances the pipeline', async ({
       scroll: document.documentElement.scrollWidth,
     }));
     expect(viewportWidth.scroll).toBeLessThanOrEqual(viewportWidth.client + 1);
-    const mobileCodeGeometry = await page
-      .locator('[data-adapter-panel="python"][data-adapter-stage="discover"]')
-      .evaluate((panel) => {
-        const blocks = Array.from(panel.querySelectorAll<HTMLElement>('.deep-code'));
-        return blocks.map((block) => ({
-          captionTop:
-            block.querySelector<HTMLElement>(':scope > p')?.getBoundingClientRect().top ?? 0,
-          captionBottom:
-            block.querySelector<HTMLElement>(':scope > p')?.getBoundingClientRect().bottom ?? 0,
-          windowTop:
-            block.querySelector<HTMLElement>('.code-window')?.getBoundingClientRect().top ?? 0,
-          windowBottom:
-            block.querySelector<HTMLElement>('.code-window')?.getBoundingClientRect().bottom ?? 0,
-        }));
-      });
-    const firstMobileCode = mobileCodeGeometry[0];
-    const secondMobileCode = mobileCodeGeometry[1];
-    if (!firstMobileCode || !secondMobileCode) throw new Error('Expected two mobile code blocks');
-    expect(firstMobileCode.captionBottom).toBeGreaterThan(firstMobileCode.captionTop);
-    expect(firstMobileCode.windowBottom).toBeGreaterThan(firstMobileCode.windowTop);
-    expect(firstMobileCode.captionBottom).toBeLessThanOrEqual(firstMobileCode.windowTop + 1);
-    expect(firstMobileCode.windowBottom).toBeLessThanOrEqual(secondMobileCode.captionTop - 1);
+  }
+});
+
+test('every how-it-works deep-dive page renders with valid metadata and zero overflow', async ({
+  page,
+}) => {
+  const slugs = [
+    'caching-and-performance',
+    'cycle-detection-internals',
+    'cross-language-extraction',
+  ];
+  for (const slug of slugs) {
+    const response = await page.goto(`/how-archunit-works/${slug}/`);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `https://www.archunit.net/how-archunit-works/${slug}/`,
+    );
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+    await expect(page.locator('body')).not.toContainText(String.fromCodePoint(0x2014));
+    await expect(page.locator('.dd-more__card')).toHaveCount(2);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+    );
+    expect(overflow).toBe(true);
   }
 });
 
@@ -590,16 +583,15 @@ test('the walkthrough keeps its evidence readable without JavaScript', async ({ 
   await page.goto('http://127.0.0.1:4321/how-archunit-works/');
   await expect(page.locator('[data-evidence-terminal] [data-log-line]')).toHaveCount(17);
   await expect(page.locator('[data-evidence-terminal] [data-log-line]').first()).toBeVisible();
-  await expect(page.locator('[data-adapter-picker]')).toBeHidden();
-  await expect(
-    page.locator('[data-adapter-panel="python"][data-adapter-stage="discover"]'),
-  ).toBeVisible();
+  await expect(page.locator('[data-global-lang-bar]')).toBeHidden();
+  await expect(page.locator('#ingest-code-panel-typescript')).toBeVisible();
+  await expect(page.locator('.tarjan-sim__fallback-steps li')).toHaveCount(6);
   await expect(page.getByRole('button', { name: 'Replay trace' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Show complete trace' })).toBeHidden();
   await context.close();
 });
 
-test('the walkthrough trace respects reduced-motion preferences', async ({ page }) => {
+test('the walkthrough animations respect reduced-motion preferences', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/how-archunit-works/');
   await page.getByRole('button', { name: 'Replay trace' }).click();
@@ -607,6 +599,9 @@ test('the walkthrough trace respects reduced-motion preferences', async ({ page 
   await expect(page.locator('[data-log-line][data-active]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Replay trace' })).toBeEnabled();
   await expect(page.locator('[data-evidence-terminal] pre')).toHaveAttribute('aria-busy', 'false');
+
+  await page.locator('[data-tarjan-play]').click();
+  await expect(page.locator('[data-tarjan-sim]')).toHaveAttribute('data-step', '6');
 });
 
 test('stats, privacy, and thank-you pages expose intentional metadata', async ({ page }) => {
@@ -652,6 +647,9 @@ test('key pages do not overflow the viewport', async ({ page }) => {
     '/go/',
     '/blog/',
     '/how-archunit-works/',
+    '/how-archunit-works/caching-and-performance/',
+    '/how-archunit-works/cycle-detection-internals/',
+    '/how-archunit-works/cross-language-extraction/',
     '/stats/',
     '/privacy/',
     '/blog/why-archunitts-exists/',
