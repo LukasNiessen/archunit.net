@@ -1,0 +1,602 @@
+---
+import InlineCode from '@components/InlineCode.astro';
+
+const modes = [
+  {
+    id: 'anatomy',
+    label: 'Graph anatomy',
+    verdict: 'Directed graph G = (V, E)',
+    tone: 'neutral',
+    formula: 'Nodes carry file properties; directed edges carry dependency evidence.',
+    explanation:
+      'Every source file becomes a node with fields such as path, folder, filename, and line count. Every import becomes a directed arrow from the depender to its dependency, tagged with external status and import kinds.',
+  },
+  {
+    id: 'boundary',
+    label: 'Rule: UI must not reach DB',
+    verdict: '1 boundary violation',
+    tone: 'warn',
+    formula: 'nodes(folder == "src/ui/**")  -/->  nodes(folder == "src/db/**")',
+    explanation:
+      'ArchUnit inspects every directed edge whose source matches src/ui/** and whose target matches src/db/**. CheckoutView -> OrderRepo breaks the policy immediately, while CheckoutView -> OrderService passes.',
+  },
+  {
+    id: 'cycle',
+    label: 'Rule: Domain stays cycle-free',
+    verdict: '1 cycle detected',
+    tone: 'warn',
+    formula: 'no closed directed walk v0 -> v1 -> ... -> v0 inside src/domain/**',
+    explanation:
+      'OrderService imports Pricing and Pricing imports OrderService back. Graph algorithms detect the strongly connected component {OrderService, Pricing} and report the exact loop.',
+  },
+  {
+    id: 'external',
+    label: 'Rule: Domain avoids payment SDK',
+    verdict: 'Passing (0 violations)',
+    tone: 'good',
+    formula: 'nodes(folder == "src/domain/**")  -/->  external("stripe")',
+    explanation:
+      'Only OrderRepo in src/db/** imports the external package stripe. Because no node in src/domain/** has an edge to stripe (external: true), this rule passes deterministically.',
+  },
+];
+---
+
+<div class="graph-explorer" data-graph-explorer data-mode="anatomy">
+  <div class="graph-explorer__header">
+    <div>
+      <p class="hw-kicker">Interactive concept model</p>
+      <h3>Inspect how files, imports, and properties become testable graph rules.</h3>
+    </div>
+    <div
+      class="graph-explorer__modes"
+      role="group"
+      aria-label="Highlight rule type on graph"
+      data-explorer-controls
+      hidden
+    >
+      {modes.map((mode, index) => (
+        <button
+          type="button"
+          class="graph-mode-btn"
+          data-graph-mode={mode.id}
+          aria-pressed={index === 0 ? 'true' : 'false'}
+        >
+          {mode.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="graph-explorer__body">
+    <div class="graph-explorer__canvas">
+      <svg
+        viewBox="0 0 760 448"
+        role="img"
+        aria-label="Directed dependency graph showing UI, Domain, Database, and External package nodes connected by directed arrows"
+      >
+        <defs>
+          <marker
+            id="gx-arrow"
+            markerWidth="9"
+            markerHeight="9"
+            refX="7.5"
+            refY="4.5"
+            orient="auto"
+          >
+            <path d="M0 0.8L8.5 4.5L0 8.2z" class="gx-marker-default"></path>
+          </marker>
+          <marker
+            id="gx-arrow-warn"
+            markerWidth="9"
+            markerHeight="9"
+            refX="7.5"
+            refY="4.5"
+            orient="auto"
+          >
+            <path d="M0 0.8L8.5 4.5L0 8.2z" class="gx-marker-warn"></path>
+          </marker>
+          <marker
+            id="gx-arrow-good"
+            markerWidth="9"
+            markerHeight="9"
+            refX="7.5"
+            refY="4.5"
+            orient="auto"
+          >
+            <path d="M0 0.8L8.5 4.5L0 8.2z" class="gx-marker-good"></path>
+          </marker>
+        </defs>
+
+        <!-- Layer guide bands -->
+        <rect x="20" y="76" width="206" height="352" rx="16" class="gx-band"></rect>
+        <text x="36" y="102" class="gx-band-label">
+          LAYER / UI
+        </text>
+
+        <rect x="246" y="76" width="244" height="352" rx="16" class="gx-band"></rect>
+        <text x="262" y="102" class="gx-band-label">
+          LAYER / DOMAIN
+        </text>
+
+        <rect x="510" y="76" width="230" height="352" rx="16" class="gx-band"></rect>
+        <text x="526" y="102" class="gx-band-label">
+          LAYER / INFRA &amp; EXTERNAL
+        </text>
+
+        <!-- Edges -->
+        <path
+          class="gx-edge gx-edge--ui-domain"
+          d="M 208 184 C 232 184, 244 184, 266 184"
+          marker-end="url(#gx-arrow)"
+        ></path>
+
+        <path
+          class="gx-edge gx-edge--domain-db"
+          d="M 472 184 C 496 184, 508 184, 530 184"
+          marker-end="url(#gx-arrow)"
+        ></path>
+
+        <!-- Forbidden UI -> DB shortcut edge arcing cleanly in dedicated top channel -->
+        <path
+          class="gx-edge gx-edge--ui-db"
+          d="M 123 136 C 172 34, 574 34, 625 134"
+          marker-end="url(#gx-arrow)"
+        ></path>
+        <text x="374" y="34" text-anchor="middle" class="gx-edge-label gx-edge-label--ui-db">
+          forbidden shortcut: ui -&gt; db
+        </text>
+
+        <!-- Cycle between OrderService and Pricing -->
+        <path
+          class="gx-edge gx-edge--cycle-down"
+          d="M 336 230 C 314 260, 314 282, 336 304"
+          marker-end="url(#gx-arrow)"
+        ></path>
+        <path
+          class="gx-edge gx-edge--cycle-up"
+          d="M 402 304 C 424 282, 424 260, 402 230"
+          marker-end="url(#gx-arrow)"
+        ></path>
+
+        <!-- DB -> External stripe -->
+        <path
+          class="gx-edge gx-edge--db-ext"
+          d="M 625 230 L 625 302"
+          marker-end="url(#gx-arrow)"
+        ></path>
+
+        <!-- Nodes -->
+        <g class="gx-node gx-node--ui">
+          <rect x="38" y="138" width="170" height="92" rx="14"></rect>
+          <text x="54" y="164" class="gx-node-tag">
+            FILE NODE
+          </text>
+          <text x="54" y="189" class="gx-node-title">
+            CheckoutView
+          </text>
+          <text x="54" y="212" class="gx-node-path">
+            src/ui/checkout.ts
+          </text>
+        </g>
+
+        <g class="gx-node gx-node--domain-service">
+          <rect x="268" y="138" width="204" height="92" rx="14"></rect>
+          <text x="284" y="164" class="gx-node-tag">
+            FILE NODE
+          </text>
+          <text x="284" y="189" class="gx-node-title">
+            OrderService
+          </text>
+          <text x="284" y="212" class="gx-node-path">
+            src/domain/orders.ts
+          </text>
+        </g>
+
+        <g class="gx-node gx-node--domain-pricing">
+          <rect x="268" y="306" width="204" height="86" rx="14"></rect>
+          <text x="284" y="331" class="gx-node-tag">
+            FILE NODE
+          </text>
+          <text x="284" y="355" class="gx-node-title">
+            PricingEngine
+          </text>
+          <text x="284" y="376" class="gx-node-path">
+            src/domain/pricing.ts
+          </text>
+        </g>
+
+        <g class="gx-node gx-node--db">
+          <rect x="532" y="138" width="186" height="92" rx="14"></rect>
+          <text x="548" y="164" class="gx-node-tag">
+            FILE NODE
+          </text>
+          <text x="548" y="189" class="gx-node-title">
+            OrderRepo
+          </text>
+          <text x="548" y="212" class="gx-node-path">
+            src/db/orders.ts
+          </text>
+        </g>
+
+        <g class="gx-node gx-node--external">
+          <rect x="532" y="306" width="186" height="86" rx="14" stroke-dasharray="6 4"></rect>
+          <text x="548" y="331" class="gx-node-tag">
+            EXTERNAL PACKAGE
+          </text>
+          <text x="548" y="355" class="gx-node-title">
+            stripe
+          </text>
+          <text x="548" y="376" class="gx-node-path">
+            external: true
+          </text>
+        </g>
+      </svg>
+    </div>
+
+    <aside class="graph-explorer__inspector" aria-live="polite">
+      {modes.map((mode, index) => (
+        <div class="gx-mode-copy" data-graph-mode-copy={mode.id} hidden={index !== 0}>
+          <span class={`gx-verdict gx-verdict--${mode.tone}`}>{mode.verdict}</span>
+          <p class="gx-formula">
+            <InlineCode code={mode.formula} language="text" />
+          </p>
+          <p class="gx-explanation">{mode.explanation}</p>
+        </div>
+      ))}
+
+      <div class="gx-properties">
+        <div>
+          <span>Node properties</span>
+          <ul>
+            <li>
+              <InlineCode code="path" language="text" /> full normalized path
+            </li>
+            <li>
+              <InlineCode code="folder" language="text" /> owning module or layer
+            </li>
+            <li>
+              <InlineCode code="name" language="text" /> filename &amp; suffix conventions
+            </li>
+            <li>
+              <InlineCode code="metrics" language="text" /> LOC, methods, cohesion (LCOM)
+            </li>
+          </ul>
+        </div>
+        <div>
+          <span>Edge properties</span>
+          <ul>
+            <li>
+              <InlineCode code="source → target" language="text" /> strict direction
+            </li>
+            <li>
+              <InlineCode code="external" language="text" /> internal file vs. third-party
+            </li>
+            <li>
+              <InlineCode code="importKinds" language="text" /> value, type, relative, c-include
+            </li>
+            <li>
+              <InlineCode code="cumulatedEdges" language="text" /> raw evidence after projection
+            </li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<style>
+  .graph-explorer {
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    background: var(--ink-raised);
+    overflow: hidden;
+  }
+  .graph-explorer [hidden] {
+    display: none !important;
+  }
+  .graph-explorer__header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    padding: 26px 28px 22px;
+    border-bottom: 1px solid var(--line);
+  }
+  .graph-explorer__header h3 {
+    max-width: 600px;
+    font-size: clamp(1.22rem, 1.8vw, 1.56rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+  .graph-explorer__modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .graph-mode-btn {
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-bright);
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 700;
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+  .graph-mode-btn:hover {
+    border-color: var(--hw-accent);
+    color: var(--text);
+  }
+  .graph-mode-btn[aria-pressed='true'] {
+    border-color: var(--hw-accent);
+    background: color-mix(in srgb, var(--hw-accent) 16%, var(--ink-soft));
+    color: var(--text);
+  }
+  .graph-mode-btn:focus-visible {
+    outline: 2px solid var(--hw-cyan);
+    outline-offset: 2px;
+  }
+  .graph-explorer__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(300px, 0.88fr);
+  }
+  .graph-explorer__canvas {
+    padding: 18px;
+    border-right: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 72%, var(--ink-raised));
+  }
+  .graph-explorer__canvas svg {
+    width: 100%;
+    height: auto;
+  }
+  .gx-band {
+    fill: color-mix(in srgb, var(--ink-soft) 52%, transparent);
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .gx-band-label {
+    fill: var(--muted);
+    font:
+      700 10px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    letter-spacing: 0.12em;
+  }
+  .gx-node rect {
+    fill: var(--ink-raised);
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    transition:
+      stroke 180ms ease,
+      fill 180ms ease,
+      opacity 180ms ease;
+  }
+  .gx-node-tag {
+    fill: var(--hw-accent);
+    font:
+      700 9.5px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    letter-spacing: 0.11em;
+  }
+  .gx-node-title {
+    fill: var(--text);
+    font:
+      700 15px system-ui,
+      -apple-system,
+      sans-serif;
+  }
+  .gx-node-path {
+    fill: var(--muted-bright);
+    font:
+      11.5px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .gx-edge {
+    fill: none;
+    stroke: var(--hw-accent);
+    stroke-width: 2.2;
+    opacity: 0.72;
+    transition:
+      stroke 180ms ease,
+      stroke-width 180ms ease,
+      opacity 180ms ease;
+  }
+  .gx-edge--ui-db {
+    stroke-dasharray: 6 5;
+  }
+  .gx-edge-label {
+    fill: var(--muted);
+    font:
+      600 11px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    opacity: 0.7;
+    transition:
+      fill 180ms ease,
+      opacity 180ms ease;
+  }
+  .gx-marker-default {
+    fill: var(--hw-accent);
+  }
+  .gx-marker-warn {
+    fill: var(--hw-warn);
+  }
+  .gx-marker-good {
+    fill: var(--hw-good);
+  }
+
+  /* Mode: boundary */
+  .graph-explorer[data-mode='boundary'] .gx-node,
+  .graph-explorer[data-mode='boundary'] .gx-edge {
+    opacity: 0.24;
+  }
+  .graph-explorer[data-mode='boundary'] .gx-node--ui,
+  .graph-explorer[data-mode='boundary'] .gx-node--db {
+    opacity: 1;
+  }
+  .graph-explorer[data-mode='boundary'] .gx-node--ui rect,
+  .graph-explorer[data-mode='boundary'] .gx-node--db rect {
+    stroke: var(--hw-warn);
+    stroke-width: 2.2;
+  }
+  .graph-explorer[data-mode='boundary'] .gx-edge--ui-db {
+    opacity: 1;
+    stroke: var(--hw-warn);
+    stroke-width: 3.2;
+    marker-end: url(#gx-arrow-warn);
+  }
+  .graph-explorer[data-mode='boundary'] .gx-edge-label--ui-db {
+    fill: var(--hw-warn);
+    opacity: 1;
+  }
+
+  /* Mode: cycle */
+  .graph-explorer[data-mode='cycle'] .gx-node,
+  .graph-explorer[data-mode='cycle'] .gx-edge,
+  .graph-explorer[data-mode='cycle'] .gx-edge-label {
+    opacity: 0.22;
+  }
+  .graph-explorer[data-mode='cycle'] .gx-node--domain-service,
+  .graph-explorer[data-mode='cycle'] .gx-node--domain-pricing {
+    opacity: 1;
+  }
+  .graph-explorer[data-mode='cycle'] .gx-node--domain-service rect,
+  .graph-explorer[data-mode='cycle'] .gx-node--domain-pricing rect {
+    stroke: var(--hw-warn);
+    stroke-width: 2.2;
+  }
+  .graph-explorer[data-mode='cycle'] .gx-edge--cycle-down,
+  .graph-explorer[data-mode='cycle'] .gx-edge--cycle-up {
+    opacity: 1;
+    stroke: var(--hw-warn);
+    stroke-width: 3.2;
+    marker-end: url(#gx-arrow-warn);
+  }
+
+  /* Mode: external */
+  .graph-explorer[data-mode='external'] .gx-node,
+  .graph-explorer[data-mode='external'] .gx-edge,
+  .graph-explorer[data-mode='external'] .gx-edge-label {
+    opacity: 0.24;
+  }
+  .graph-explorer[data-mode='external'] .gx-node--domain-service,
+  .graph-explorer[data-mode='external'] .gx-node--domain-pricing,
+  .graph-explorer[data-mode='external'] .gx-node--external {
+    opacity: 1;
+  }
+  .graph-explorer[data-mode='external'] .gx-node--domain-service rect,
+  .graph-explorer[data-mode='external'] .gx-node--domain-pricing rect {
+    stroke: var(--hw-good);
+    stroke-width: 2.2;
+  }
+  .graph-explorer[data-mode='external'] .gx-node--external rect {
+    stroke: var(--hw-cyan);
+    stroke-width: 2.2;
+  }
+  .graph-explorer[data-mode='external'] .gx-edge--db-ext {
+    opacity: 0.9;
+    stroke: var(--hw-good);
+    stroke-width: 2.4;
+    marker-end: url(#gx-arrow-good);
+  }
+
+  .graph-explorer__inspector {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+    padding: 24px 26px;
+  }
+  .gx-mode-copy {
+    display: grid;
+    gap: 12px;
+  }
+  .gx-verdict {
+    display: inline-flex;
+    width: max-content;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 760;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .gx-verdict--neutral {
+    background: color-mix(in srgb, var(--hw-accent) 16%, var(--ink-soft));
+    color: var(--hw-accent);
+  }
+  .gx-verdict--warn {
+    background: color-mix(in srgb, var(--hw-warn) 18%, var(--ink-soft));
+    color: var(--hw-warn);
+  }
+  .gx-verdict--good {
+    background: color-mix(in srgb, var(--hw-good) 18%, var(--ink-soft));
+    color: var(--hw-good);
+  }
+  .gx-formula :global(.inline-code) {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 0.78rem;
+  }
+  .gx-explanation {
+    color: var(--muted-bright);
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+  .gx-properties {
+    display: grid;
+    gap: 16px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .gx-properties > div > span {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--hw-accent);
+    font-size: 0.66rem;
+    font-weight: 760;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .gx-properties ul {
+    display: grid;
+    gap: 7px;
+    list-style: none;
+    color: var(--muted-bright);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1020px) {
+    .graph-explorer__body {
+      grid-template-columns: 1fr;
+    }
+    .graph-explorer__canvas {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+  @media (max-width: 760px) {
+    .graph-explorer__header {
+      padding: 20px;
+    }
+    .graph-explorer__inspector {
+      padding: 20px;
+    }
+    .graph-explorer__canvas {
+      padding: 10px;
+    }
+  }
+</style>

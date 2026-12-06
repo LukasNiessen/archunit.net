@@ -3,6 +3,10 @@
 > Open-source architecture testing libraries that turn dependency boundaries, cycle constraints, diagrams, and design metrics into executable tests.
 
 - Home: https://www.archunit.net/
+- How ArchUnit works: https://www.archunit.net/how-archunit-works/
+- Caching and performance deep dive: https://www.archunit.net/how-archunit-works/caching-and-performance/
+- Cycle detection internals deep dive: https://www.archunit.net/how-archunit-works/cycle-detection-internals/
+- Cross-language extraction deep dive: https://www.archunit.net/how-archunit-works/cross-language-extraction/
 - Why architecture tests: https://www.archunit.net/why-architecture-tests/
 - Blog: https://www.archunit.net/blog/
 - TypeScript: https://www.archunit.net/typescript/

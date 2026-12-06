@@ -54,60 +54,34 @@ await desktop.goto(new URL('/stats/', target).href, { waitUntil: 'networkidle' }
 await desktop.screenshot({ path: 'qa/stats-dark-desktop.png', fullPage: true });
 await desktop.goto(new URL('/how-archunit-works/', target).href, { waitUntil: 'networkidle' });
 await desktop.screenshot({ path: 'qa/how-dark-hero.png', fullPage: false });
-await scrollToWithOffset(desktop.locator('[data-adapter-picker]'));
+await scrollToWithOffset(desktop.locator('[data-graph-explorer]'));
 await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-language-selector.png', fullPage: false });
-await desktop.getByRole('tab', { name: /^TypeScript/ }).click();
-await scrollToWithOffset(
-  desktop.locator('[data-adapter-panel="typescript"][data-adapter-stage="discover"]'),
-);
+await desktop.screenshot({ path: 'qa/how-dark-graph-explorer.png', fullPage: false });
+await desktop.locator('#global-lang-tab-rust').click();
+await scrollToWithOffset(desktop.locator('#ingest-parse'));
 await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-typescript-discovery.png', fullPage: false });
-await scrollToWithOffset(
-  desktop.locator('[data-adapter-panel="typescript"][data-adapter-stage="resolve"]'),
-);
-await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-typescript-resolution.png', fullPage: false });
-await desktop.getByRole('tab', { name: /^Ruby/ }).click();
-await scrollToWithOffset(
-  desktop.locator('[data-adapter-panel="ruby"][data-adapter-stage="discover"]'),
-);
-await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-unavailable-adapter.png', fullPage: false });
-await desktop.getByRole('tab', { name: /^Python/ }).click();
+await desktop.screenshot({ path: 'qa/how-dark-rust-ingest.png', fullPage: false });
+await desktop.locator('#global-lang-tab-typescript').click();
 for (const [sectionId, screenshotName] of [
-  ['discover-parse', 'how-dark-discovery.png'],
-  ['resolve-graph', 'how-dark-evidence-lab.png'],
-  ['fluent-rule', 'how-dark-fluent-rule.png'],
-  ['evaluate', 'how-dark-evaluation.png'],
-  ['algorithms', 'how-dark-algorithms.png'],
-  ['feedback', 'how-dark-feedback.png'],
+  ['cross-language', 'how-dark-cross-language.png'],
+  ['resolve-graph', 'how-dark-resolve-graph.png'],
+  ['rules-evaluate', 'how-dark-rules-evaluate.png'],
+  ['cycle-detection', 'how-dark-cycle-detection.png'],
+  ['test-feedback', 'how-dark-test-feedback.png'],
+  ['deep-dives', 'how-dark-deep-dives.png'],
 ]) {
   await desktop.locator(`#${sectionId}`).evaluate((section) => {
     section.ownerDocument.documentElement.style.scrollBehavior = 'auto';
-    globalThis.scrollTo({ top: section.offsetTop - 80 });
+    globalThis.scrollTo({ top: section.offsetTop - 96 });
   });
   await desktop.waitForTimeout(120);
   await desktop.screenshot({ path: `qa/${screenshotName}`, fullPage: false });
 }
-await desktop.locator('[data-adapter-panel="python"] .memory-checkpoint').scrollIntoViewIfNeeded();
-await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-python-checkpoint.png', fullPage: false });
-await desktop.locator('[data-evidence-lab]').scrollIntoViewIfNeeded();
-await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-evidence-lab-detail.png', fullPage: false });
-await desktop.locator('.graph-contract').scrollIntoViewIfNeeded();
-await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-projection.png', fullPage: false });
-await desktop.getByRole('button', { name: 'Replay trace' }).click();
-await desktop.getByText('Replay complete. One forbidden edge became one violation.').waitFor({
-  state: 'visible',
-  timeout: 10_000,
-});
-await desktop.locator('[data-evidence-terminal]').scrollIntoViewIfNeeded();
-await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-dark-real-trace.png', fullPage: false });
 await desktop.screenshot({ path: 'qa/how-dark-desktop.png', fullPage: true });
+await desktop.goto(new URL('/how-archunit-works/caching-and-performance/', target).href, {
+  waitUntil: 'networkidle',
+});
+await desktop.screenshot({ path: 'qa/how-deep-dive-caching-dark.png', fullPage: false });
 await desktop.evaluate(() => globalThis.localStorage.setItem('archunit-theme', 'light'));
 await desktop.goto(target, { waitUntil: 'networkidle' });
 await desktop.locator('.project-card').first().hover();
@@ -119,10 +93,10 @@ await desktop.screenshot({ path: 'qa/products-menu-light.png', fullPage: false }
 await desktop.goto(new URL('/team/tristan-kruse/', target).href, { waitUntil: 'networkidle' });
 await desktop.screenshot({ path: 'qa/team-profile-light-viewport.png', fullPage: false });
 await desktop.goto(new URL('/how-archunit-works/', target).href, { waitUntil: 'networkidle' });
-await desktop.getByRole('tab', { name: /^TypeScript/ }).click();
-await scrollToWithOffset(desktop.locator('[data-adapter-picker]'));
+await desktop.locator('#global-lang-tab-python').click();
+await scrollToWithOffset(desktop.locator('[data-graph-explorer]'));
 await desktop.waitForTimeout(120);
-await desktop.screenshot({ path: 'qa/how-light-language-selector.png', fullPage: false });
+await desktop.screenshot({ path: 'qa/how-light-graph-explorer.png', fullPage: false });
 
 const mobileContext = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-US' });
 const mobile = await mobileContext.newPage();
@@ -150,29 +124,16 @@ await mobile.goto(new URL('/resources/', target).href, { waitUntil: 'networkidle
 await mobile.screenshot({ path: 'qa/resources-mobile.png', fullPage: true });
 await mobile.goto(new URL('/how-archunit-works/', target).href, { waitUntil: 'networkidle' });
 await mobile.screenshot({ path: 'qa/how-mobile-viewport.png', fullPage: false });
-await scrollToWithOffset(mobile.locator('[data-adapter-picker]'), 64);
+await scrollToWithOffset(mobile.locator('[data-graph-explorer]'), 64);
 await mobile.waitForTimeout(120);
-await mobile.screenshot({ path: 'qa/how-mobile-language-selector.png', fullPage: false });
-await mobile.getByRole('tab', { name: /^TypeScript/ }).click();
-await scrollToWithOffset(
-  mobile.locator('[data-adapter-panel="typescript"][data-adapter-stage="discover"]'),
-  64,
-);
+await mobile.screenshot({ path: 'qa/how-mobile-graph-explorer.png', fullPage: false });
+await mobile.locator('#global-lang-tab-zig').click();
+await scrollToWithOffset(mobile.locator('#ingest-parse'), 64);
 await mobile.waitForTimeout(120);
-await mobile.screenshot({ path: 'qa/how-mobile-typescript-discovery.png', fullPage: false });
-await mobile.getByRole('tab', { name: /^Python/ }).click();
-for (const [sectionId, screenshotName] of [
-  ['discover-parse', 'how-mobile-discovery.png'],
-  ['resolve-graph', 'how-mobile-evidence-lab.png'],
-  ['evaluate', 'how-mobile-evaluation.png'],
-]) {
-  await scrollToWithOffset(mobile.locator(`#${sectionId}`), 64);
-  await mobile.waitForTimeout(120);
-  await mobile.screenshot({ path: `qa/${screenshotName}`, fullPage: false });
-}
-await mobile.locator('.graph-contract').scrollIntoViewIfNeeded();
+await mobile.screenshot({ path: 'qa/how-mobile-zig-ingest.png', fullPage: false });
+await scrollToWithOffset(mobile.locator('#cycle-detection'), 64);
 await mobile.waitForTimeout(120);
-await mobile.screenshot({ path: 'qa/how-mobile-projection.png', fullPage: false });
+await mobile.screenshot({ path: 'qa/how-mobile-cycle-detection.png', fullPage: false });
 await mobile.screenshot({ path: 'qa/how-mobile.png', fullPage: true });
 await mobile.goto(new URL('/stats/', target).href, { waitUntil: 'networkidle' });
 await mobile.screenshot({ path: 'qa/stats-mobile-viewport.png', fullPage: false });

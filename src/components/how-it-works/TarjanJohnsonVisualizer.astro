@@ -1,0 +1,615 @@
+---
+import { tarjanSimulationSteps } from '@data/howItWorks';
+
+const finalStep = tarjanSimulationSteps[tarjanSimulationSteps.length - 1]!;
+---
+
+<div
+  class="tarjan-sim"
+  data-tarjan-sim
+  data-steps={JSON.stringify(tarjanSimulationSteps)}
+  data-step={String(finalStep.step)}
+>
+  <div class="tarjan-sim__bar">
+    <div>
+      <p class="hw-kicker">Interactive algorithm walkthrough</p>
+      <h3>Step through Tarjan SCC pruning and Johnson simple-cycle enumeration.</h3>
+    </div>
+    <div class="tarjan-sim__controls" data-tarjan-controls hidden>
+      <button type="button" data-tarjan-prev aria-label="Previous algorithm step">
+        Prev
+      </button>
+      <button type="button" data-tarjan-play>
+        Play steps
+      </button>
+      <button type="button" data-tarjan-next aria-label="Next algorithm step">
+        Next
+      </button>
+      <button type="button" data-tarjan-reset>
+        Reset
+      </button>
+    </div>
+  </div>
+
+  <div class="tarjan-sim__pills" role="group" aria-label="Algorithm steps" data-tarjan-pills hidden>
+    {tarjanSimulationSteps.map((item) => (
+      <button
+        type="button"
+        data-tarjan-jump={item.step}
+        aria-pressed={item.step === finalStep.step ? 'true' : 'false'}
+      >
+        <span>0{item.step}</span>
+        {item.phase}
+      </button>
+    ))}
+  </div>
+
+  <div class="tarjan-sim__grid">
+    <div class="tarjan-sim__visual">
+      <svg
+        viewBox="0 0 740 340"
+        role="img"
+        aria-label="Tarjan and Johnson cycle detection graph showing auth, session, and token in a 3-node cycle while logger and config are pruned as acyclic"
+      >
+        <defs>
+          <marker
+            id="tj-arrow"
+            markerWidth="9"
+            markerHeight="9"
+            refX="7.5"
+            refY="4.5"
+            orient="auto"
+          >
+            <path d="M0 0.8L8.5 4.5L0 8.2z" class="tj-marker-default"></path>
+          </marker>
+          <marker
+            id="tj-arrow-active"
+            markerWidth="9"
+            markerHeight="9"
+            refX="7.5"
+            refY="4.5"
+            orient="auto"
+          >
+            <path d="M0 0.8L8.5 4.5L0 8.2z" class="tj-marker-active"></path>
+          </marker>
+          <marker
+            id="tj-arrow-cycle"
+            markerWidth="9"
+            markerHeight="9"
+            refX="7.5"
+            refY="4.5"
+            orient="auto"
+          >
+            <path d="M0 0.8L8.5 4.5L0 8.2z" class="tj-marker-cycle"></path>
+          </marker>
+        </defs>
+
+        <!-- SCC highlight region -->
+        <rect
+          x="24"
+          y="22"
+          width="390"
+          height="294"
+          rx="22"
+          class="tj-scc-box"
+          data-tj-scc-box
+          data-visible="true"
+        ></rect>
+        <text x="44" y="47" class="tj-scc-label" data-tj-scc-label data-visible="true">
+          SCC #1 · CYCLIC COMPONENT (SIZE 3)
+        </text>
+
+        <!-- Pruned acyclic region -->
+        <rect
+          x="442"
+          y="22"
+          width="274"
+          height="294"
+          rx="22"
+          class="tj-pruned-box"
+          data-tj-pruned-box
+          data-visible="true"
+        ></rect>
+        <text x="462" y="47" class="tj-pruned-label" data-tj-pruned-label data-visible="true">
+          ACYCLIC SINGLETONS (PRUNED)
+        </text>
+
+        <!-- Edges -->
+        <path
+          class="tj-edge"
+          data-tj-edge="auth-session"
+          data-state="cycle"
+          d="M 164 114 L 254 114"
+        ></path>
+        <path
+          class="tj-edge"
+          data-tj-edge="session-token"
+          data-state="cycle"
+          d="M 308 158 L 244 218"
+        ></path>
+        <path
+          class="tj-edge"
+          data-tj-edge="token-auth"
+          data-state="cycle"
+          d="M 176 218 L 116 158"
+        ></path>
+        <path
+          class="tj-edge"
+          data-tj-edge="session-logger"
+          data-state="pruned"
+          d="M 384 114 L 468 114"
+        ></path>
+        <path
+          class="tj-edge"
+          data-tj-edge="logger-config"
+          data-state="pruned"
+          d="M 548 156 L 548 214"
+        ></path>
+
+        <!-- Nodes -->
+        <g class="tj-node" data-tj-node="auth" data-state="scc">
+          <rect x="44" y="74" width="120" height="80" rx="15"></rect>
+          <text x="104" y="106" text-anchor="middle" class="tj-node-name">
+            auth
+          </text>
+          <text x="104" y="132" text-anchor="middle" class="tj-node-meta" data-tj-meta="auth">
+            {finalStep.indices.auth}
+          </text>
+        </g>
+
+        <g class="tj-node" data-tj-node="session" data-state="scc">
+          <rect x="260" y="74" width="124" height="80" rx="15"></rect>
+          <text x="322" y="106" text-anchor="middle" class="tj-node-name">
+            session
+          </text>
+          <text x="322" y="132" text-anchor="middle" class="tj-node-meta" data-tj-meta="session">
+            {finalStep.indices.session}
+          </text>
+        </g>
+
+        <g class="tj-node" data-tj-node="token" data-state="scc">
+          <rect x="150" y="218" width="124" height="80" rx="15"></rect>
+          <text x="212" y="250" text-anchor="middle" class="tj-node-name">
+            token
+          </text>
+          <text x="212" y="276" text-anchor="middle" class="tj-node-meta" data-tj-meta="token">
+            {finalStep.indices.token}
+          </text>
+        </g>
+
+        <g class="tj-node" data-tj-node="logger" data-state="pruned">
+          <rect x="476" y="74" width="144" height="80" rx="15"></rect>
+          <text x="548" y="106" text-anchor="middle" class="tj-node-name">
+            logger
+          </text>
+          <text x="548" y="132" text-anchor="middle" class="tj-node-meta" data-tj-meta="logger">
+            {finalStep.indices.logger}
+          </text>
+        </g>
+
+        <g class="tj-node" data-tj-node="config" data-state="pruned">
+          <rect x="476" y="218" width="144" height="80" rx="15"></rect>
+          <text x="548" y="250" text-anchor="middle" class="tj-node-name">
+            config
+          </text>
+          <text x="548" y="276" text-anchor="middle" class="tj-node-meta" data-tj-meta="config">
+            {finalStep.indices.config}
+          </text>
+        </g>
+      </svg>
+
+      <div class="tarjan-sim__stack-bar">
+        <span>Active DFS / circuit stack</span>
+        <div class="tarjan-sim__stack-items" data-tj-stack>
+          <em class="tj-stack-empty">Cycle emitted: auth → session → token → auth</em>
+        </div>
+      </div>
+    </div>
+
+    <div class="tarjan-sim__narration" aria-live="polite">
+      <div class="tarjan-sim__step-badge">
+        <span data-tj-step-counter>Step 6 of 6</span>
+        <strong data-tj-phase>{finalStep.phase}</strong>
+      </div>
+      <h4 data-tj-title>{finalStep.title}</h4>
+      <p class="tarjan-sim__plain" data-tj-plain>
+        {finalStep.plain}
+      </p>
+      <div class="tarjan-sim__tech">
+        <span>Under the hood</span>
+        <p data-tj-technical>{finalStep.technical}</p>
+      </div>
+    </div>
+  </div>
+
+  <ol class="tarjan-sim__fallback-steps" aria-label="Complete six-step summary">
+    {tarjanSimulationSteps.map((item) => (
+      <li>
+        <span>
+          0{item.step} · {item.phase}
+        </span>
+        <strong>{item.title}</strong>
+        <p>{item.plain}</p>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style>
+  .tarjan-sim {
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    background: var(--ink-raised);
+    overflow: hidden;
+  }
+  .tarjan-sim [hidden] {
+    display: none !important;
+  }
+  .tarjan-sim__bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 24px 28px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tarjan-sim__bar h3 {
+    max-width: 620px;
+    font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+  .tarjan-sim__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tarjan-sim__controls button {
+    min-height: 36px;
+    padding: 7px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: var(--ink-soft);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 720;
+  }
+  .tarjan-sim__controls button[data-tarjan-play] {
+    border-color: var(--hw-accent);
+    background: color-mix(in srgb, var(--hw-accent) 18%, var(--ink-soft));
+  }
+  .tarjan-sim__controls button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .tarjan-sim__controls button:focus-visible,
+  .tarjan-sim__pills button:focus-visible {
+    outline: 2px solid var(--hw-cyan);
+    outline-offset: 2px;
+  }
+  .tarjan-sim__pills {
+    display: flex;
+    gap: 6px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 50%, var(--ink-raised));
+    overflow-x: auto;
+  }
+  .tarjan-sim__pills button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: max-content;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-bright);
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .tarjan-sim__pills button span {
+    color: var(--hw-accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .tarjan-sim__pills button[aria-pressed='true'] {
+    border-color: var(--hw-accent);
+    background: color-mix(in srgb, var(--hw-accent) 16%, var(--ink-raised));
+    color: var(--text);
+  }
+  .tarjan-sim__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.85fr);
+  }
+  .tarjan-sim__visual {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border-right: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 74%, var(--ink-raised));
+  }
+  .tarjan-sim__visual svg {
+    width: 100%;
+    height: auto;
+  }
+  .tj-scc-box {
+    fill: color-mix(in srgb, var(--hw-warn) 8%, transparent);
+    stroke: var(--hw-warn);
+    stroke-width: 1.5;
+    stroke-dasharray: 7 5;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .tj-scc-box[data-visible='true'] {
+    opacity: 1;
+  }
+  .tj-scc-label {
+    fill: var(--hw-warn);
+    font:
+      700 10px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .tj-scc-label[data-visible='true'] {
+    opacity: 1;
+  }
+  .tj-pruned-box {
+    fill: color-mix(in srgb, var(--hw-good) 6%, transparent);
+    stroke: var(--line-strong);
+    stroke-width: 1.2;
+    stroke-dasharray: 5 5;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .tj-pruned-box[data-visible='true'] {
+    opacity: 0.85;
+  }
+  .tj-pruned-label {
+    fill: var(--hw-good);
+    font:
+      700 10px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .tj-pruned-label[data-visible='true'] {
+    opacity: 0.9;
+  }
+  .tj-node rect {
+    fill: var(--ink-raised);
+    stroke: var(--line-strong);
+    stroke-width: 1.8;
+    transition:
+      stroke 180ms ease,
+      fill 180ms ease,
+      opacity 180ms ease;
+  }
+  .tj-node[data-state='active'] rect {
+    stroke: var(--hw-cyan);
+    stroke-width: 2.6;
+    fill: color-mix(in srgb, var(--hw-cyan) 12%, var(--ink-raised));
+  }
+  .tj-node[data-state='scc'] rect {
+    stroke: var(--hw-warn);
+    stroke-width: 2.4;
+    fill: color-mix(in srgb, var(--hw-warn) 11%, var(--ink-raised));
+  }
+  .tj-node[data-state='pruned'] {
+    opacity: 0.45;
+  }
+  .tj-node[data-state='pruned'] rect {
+    stroke: var(--hw-good);
+    stroke-dasharray: 4 3;
+  }
+  .tj-node-name {
+    fill: var(--text);
+    font:
+      700 15px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .tj-node-meta {
+    fill: var(--muted-bright);
+    font:
+      11px ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .tj-edge {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 2.2;
+    marker-end: url(#tj-arrow);
+    transition:
+      stroke 180ms ease,
+      stroke-width 180ms ease,
+      opacity 180ms ease;
+  }
+  .tj-edge[data-state='active'] {
+    stroke: var(--hw-cyan);
+    stroke-width: 3;
+    marker-end: url(#tj-arrow-active);
+  }
+  .tj-edge[data-state='cycle'] {
+    stroke: var(--hw-warn);
+    stroke-width: 3.4;
+    marker-end: url(#tj-arrow-cycle);
+  }
+  .tj-edge[data-state='pruned'] {
+    opacity: 0.35;
+  }
+  .tj-marker-default {
+    fill: var(--muted);
+  }
+  .tj-marker-active {
+    fill: var(--hw-cyan);
+  }
+  .tj-marker-cycle {
+    fill: var(--hw-warn);
+  }
+  .tarjan-sim__stack-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--ink-raised);
+  }
+  .tarjan-sim__stack-bar > span {
+    color: var(--hw-accent);
+    font-size: 0.66rem;
+    font-weight: 760;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .tarjan-sim__stack-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .tarjan-sim__stack-items :global(.tj-stack-chip) {
+    padding: 3px 9px;
+    border: 1px solid color-mix(in srgb, var(--hw-cyan) 50%, var(--line));
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--hw-cyan) 12%, var(--ink-soft));
+    color: var(--text);
+    font:
+      700 0.74rem ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .tarjan-sim__stack-items :global(.tj-stack-empty) {
+    color: var(--muted-bright);
+    font-size: 0.78rem;
+    font-style: normal;
+  }
+  .tarjan-sim__narration {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    padding: 24px 26px;
+  }
+  .tarjan-sim__step-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .tarjan-sim__step-badge span {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hw-accent) 16%, var(--ink-soft));
+    color: var(--hw-accent);
+  }
+  .tarjan-sim__step-badge strong {
+    color: var(--muted-bright);
+  }
+  .tarjan-sim__narration h4 {
+    font-size: 1.24rem;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
+  }
+  .tarjan-sim__plain {
+    color: var(--muted-bright);
+    font-size: 0.94rem;
+    line-height: 1.66;
+  }
+  .tarjan-sim__tech {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--ink-soft);
+  }
+  .tarjan-sim__tech span {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--hw-cyan);
+    font-size: 0.65rem;
+    font-weight: 760;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .tarjan-sim__tech p {
+    color: var(--muted-bright);
+    font:
+      0.8rem/1.62 ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+  }
+  .tarjan-sim__fallback-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+  .tarjan-sim[data-enhanced] .tarjan-sim__fallback-steps {
+    display: none;
+  }
+  .tarjan-sim__fallback-steps li {
+    padding: 18px 20px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    gap: 6px;
+  }
+  .tarjan-sim__fallback-steps span {
+    color: var(--hw-accent);
+    font-size: 0.66rem;
+    font-weight: 760;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .tarjan-sim__fallback-steps strong {
+    font-size: 0.9rem;
+  }
+  .tarjan-sim__fallback-steps p {
+    color: var(--muted-bright);
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  @media (max-width: 1020px) {
+    .tarjan-sim__grid {
+      grid-template-columns: 1fr;
+    }
+    .tarjan-sim__visual {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .tarjan-sim__fallback-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .tarjan-sim__bar,
+    .tarjan-sim__narration {
+      padding: 20px;
+    }
+    .tarjan-sim__pills {
+      padding: 10px 16px;
+    }
+    .tarjan-sim__fallback-steps {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

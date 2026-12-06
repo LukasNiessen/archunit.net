@@ -5,9 +5,9 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'TechArticle',
-  headline: 'How ArchUnit libraries work',
+  headline: 'How ArchUnit works',
   description:
-    'A source-backed walkthrough of project discovery, dependency extraction, graph construction, fluent rules, evaluation, cycle algorithms, and test feedback in ArchUnit libraries.',
+    'A clear, visual, source-backed end-to-end guide to how ArchUnit turns source code into a directed dependency graph, evaluates fluent architecture rules, and detects cycles across TypeScript, Python, Rust, Ruby, Go, and Zig.',
   author: { '@type': 'Organization', name: 'ArchUnit' },
   publisher: { '@type': 'Organization', name: 'ArchUnit' },
   mainEntityOfPage: 'https://www.archunit.net/how-archunit-works/',
@@ -15,8 +15,8 @@ const schema = {
 ---
 
 <BaseLayout
-  title="How ArchUnit libraries work"
-  description="See how ArchUnit turns Python, TypeScript, and other projects into dependency graphs, evaluates fluent architecture rules, detects cycles, and returns useful test feedback."
+  title="How ArchUnit works"
+  description="See how ArchUnit turns TypeScript, Python, Rust, Ruby, Go, and Zig codebases into directed graphs, evaluates fluent architecture rules deterministically, and detects cycles with Tarjan and Johnson algorithms."
   canonicalPath="/how-archunit-works/"
   schema={schema}
 >
