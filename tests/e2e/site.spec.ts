@@ -189,6 +189,24 @@ test('ArchUnitGo uses its official mark, a muted demo, and readable installation
   );
 });
 
+test('ArchUnitRuby and ArchUnitJava use their official marks', async ({ page }) => {
+  for (const [slug, logo] of [
+    ['ruby', '/logos/archunitruby.png'],
+    ['java', '/logos/archunitjava.png'],
+  ] as const) {
+    await page.goto('/' + slug + '/');
+    await expect(page.locator('.detail-title-row .project-mark img')).toHaveAttribute('src', logo);
+    await page.goto('/');
+    await expect(
+      page.locator('.project-card[href="/' + slug + '/"] .project-mark img'),
+    ).toHaveAttribute('src', logo);
+    await page.goto('/stats/');
+    await expect(
+      page.locator('.stars-row[href="/' + slug + '/"] .project-mark img'),
+    ).toHaveAttribute('src', logo);
+  }
+});
+
 test('ArchUnitTS presents its silent product demo on the library page', async ({ page }) => {
   await page.goto('/typescript/');
 
