@@ -363,8 +363,8 @@ export const projects: ArcUnitProject[] = [
     ],
     useCases: ['Rails applications', 'Ruby services', 'Gems', 'Modular monoliths'],
     maturityNote:
-      'A working executable prototype published as version 0.0.1 and tested on current Ruby releases.',
-    release: '0.0.1 preview',
+      'Published on RubyGems as version 1.2.0, with RSpec and Minitest integrations for architecture rules in Ruby projects.',
+    release: '1.2.0',
     runtime: 'Ruby 3.3+',
     license: 'MIT',
   },
@@ -390,7 +390,7 @@ export const projects: ArcUnitProject[] = [
     statusLabel: 'Published preview',
     accent: '#ffc29a',
     accentSoft: 'rgba(255, 194, 154, 0.14)',
-    install: 'cargo add --dev archunit@0.0.4',
+    install: 'cargo add --dev archunit@0.0.8',
     installLabel: 'Cargo',
     demo: {
       youtubeId: 'LOTMheu2exo',
@@ -445,8 +445,8 @@ export const projects: ArcUnitProject[] = [
     ],
     useCases: ['Cargo workspaces', 'CLI tools', 'Rust services', 'Systems projects'],
     maturityNote:
-      'Published on crates.io as version 0.0.4. The API remains an early pre-1.0 preview while Cargo-native discovery and architecture policies continue to mature.',
-    release: '0.0.4 preview',
+      'Published on crates.io as version 0.0.8. The API remains an early pre-1.0 preview while Cargo-native discovery and architecture policies continue to mature.',
+    release: '0.0.8 preview',
     runtime: 'Rust 1.85+',
     license: 'MIT',
   },
