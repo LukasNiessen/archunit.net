@@ -1,5 +1,5 @@
 export type ProjectStatus = 'stable' | 'preview' | 'planned';
-export type ProjectLogo = 'typescript' | 'python' | 'go' | 'rust';
+export type ProjectLogo = 'typescript' | 'python' | 'go' | 'rust' | 'ruby' | 'java';
 
 export interface ProjectDemo {
   youtubeId: string;
@@ -296,6 +296,7 @@ export const projects: ArcUnitProject[] = [
     name: 'ArchUnitRuby',
     language: 'Ruby',
     monogram: 'RB',
+    logo: 'ruby',
     repo: dragonsecGithub + '/ArchUnitRuby',
     description:
       'Executable architecture rules for Ruby and Rails, with RSpec and Minitest-friendly assertions.',
@@ -616,6 +617,7 @@ export const projects: ArcUnitProject[] = [
     name: 'ArchUnitJava',
     language: 'Java',
     monogram: 'JV',
+    logo: 'java',
     repo: dragonsecGithub + '/ArchUnitJava',
     description:
       'Public-beta architecture testing for compiled Java code, with deterministic policies, JUnit integration, and CI-ready evidence.',
