@@ -606,9 +606,9 @@ test('the walkthrough animations respect reduced-motion preferences', async ({ p
 
 test('stats, privacy, and thank-you pages expose intentional metadata', async ({ page }) => {
   await page.goto('/stats/');
-  await expect(page.getByText('1,373', { exact: true })).toBeVisible();
-  await expect(page.getByText('2,157,738', { exact: true })).toBeVisible();
-  await expect(page.getByText('451,394', { exact: true })).toBeVisible();
+  await expect(page.getByText('1,398', { exact: true })).toBeVisible();
+  await expect(page.getByText('2,328,938', { exact: true })).toBeVisible();
+  await expect(page.getByText('505,593', { exact: true })).toBeVisible();
   await expect(page.locator('.stars-row')).toHaveCount(9);
   await expect(page.locator('.downloads-table tbody tr')).toHaveCount(9);
   await expect(
