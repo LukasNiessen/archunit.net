@@ -1,0 +1,125 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { studyPaper, studyResults, studyScale } from '@data/study';
+import '@styles/research.css';
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'ArchUnit research',
+  url: 'https://www.archunit.net/research/',
+  description:
+    'Open, pre-registered research on AI coding agents, software architecture and executable architecture tests.',
+  hasPart: [
+    {
+      '@type': 'ScholarlyArticle',
+      headline: studyPaper.fullTitle,
+      url: 'https://www.archunit.net' + studyPaper.path,
+      datePublished: studyPaper.datePublished,
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Research"
+  description="Open, pre-registered research on AI coding agents, software architecture and executable architecture tests, with every transcript and analysis script published."
+  canonicalPath="/research/"
+  image="/images/og-study.png"
+  schema={schema}
+>
+  <div class="study">
+    <section class="research-index">
+      <div class="shell">
+        <p class="study-eyebrow">Research</p>
+        <h1 class="study-h2" style="max-width: 20ch; font-size: clamp(2.8rem, 6vw, 5rem)">
+          We measure what agents do to architecture.
+        </h1>
+        <p class="study-lede" style="margin-top: 24px">
+          Claims about AI coding agents are cheap. We test ours in pre-registered experiments with
+          production agents, then publish the data, the transcripts and the code that reproduces
+          every number.
+        </p>
+
+        <a class="research-feature" href={studyPaper.path}>
+          <div>
+            <p class="study-eyebrow">
+              {studyPaper.kind} · {studyPaper.dateLabel}
+            </p>
+            <h2>{studyPaper.title}</h2>
+            <p>
+              Architecture tests keep AI coding agents from eroding a codebase. Agents from
+              Anthropic and OpenAI worked through {studyScale.tickets} tickets in three TypeScript
+              codebases, with and without ArchUnitTS architecture tests.
+            </p>
+            <div class="research-feature__stats">
+              <div>
+                <strong>1 in 4 → 0</strong>
+                <span>chains that ended with the architecture broken</span>
+              </div>
+              <div>
+                <strong>×{studyResults.costRatio}</strong>
+                <span>cost with tests, relative to without</span>
+              </div>
+              <div>
+                <strong>{studyResults.tampering}</strong>
+                <span>tests weakened, skipped or gamed</span>
+              </div>
+            </div>
+            <span class="research-feature__cta">Read the study →</span>
+          </div>
+          <span class="paper-stack" aria-hidden="true">
+            <span class="paper-stack__page paper-stack__page--back">
+              <img
+                src="/research/paper-page-08.jpg"
+                alt=""
+                width="720"
+                height="931"
+                loading="lazy"
+              />
+            </span>
+            <span class="paper-stack__page paper-stack__page--mid">
+              <img
+                src="/research/paper-page-05.jpg"
+                alt=""
+                width="720"
+                height="931"
+                loading="lazy"
+              />
+            </span>
+            <span class="paper-stack__page paper-stack__page--front">
+              <img
+                src="/research/paper-page-01.jpg"
+                alt=""
+                width="720"
+                height="931"
+                loading="lazy"
+              />
+            </span>
+          </span>
+        </a>
+
+        <div class="research-principles">
+          <article>
+            <h3>Pre-registered</h3>
+            <p>
+              Hypotheses, outcomes and analysis are frozen before the main run, and every deviation
+              is logged.
+            </p>
+          </article>
+          <article>
+            <h3>Independently measured</h3>
+            <p>Our library is never its own only judge: a second analyser checks every result.</p>
+          </article>
+          <article>
+            <h3>Fully open</h3>
+            <p>
+              Tickets, hidden tests, transcripts, judge outputs and analysis scripts are public
+              under open licenses.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

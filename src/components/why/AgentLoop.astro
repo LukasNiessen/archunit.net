@@ -1,0 +1,201 @@
+---
+/**
+ * A replay of a real agent run from the ArchUnitTS agent study (abridged):
+ * the agent breaks a rule, reads the failure in its own log, fixes the design.
+ * Without JavaScript, or with reduced motion, every line is simply shown.
+ */
+
+interface Line {
+  tag: string;
+  kind: 'ticket' | 'agent' | 'run' | 'fail' | 'think' | 'pass' | 'done';
+  wait: number;
+  text?: string;
+  type?: string;
+  rule?: string;
+  files?: string[];
+  summary?: string;
+}
+
+const lines: Line[] = [
+  {
+    tag: 'ticket',
+    kind: 'ticket',
+    wait: 0,
+    text: 'HONO-202 · Rate limiter per client IP, with trusted networks',
+  },
+  {
+    tag: 'edit',
+    kind: 'agent',
+    wait: 900,
+    text: 'src/middleware/rate-limiter/index.ts: trusted networks, using the IP matcher from ip-restriction',
+  },
+  { tag: 'ci', kind: 'run', wait: 900, text: 'npm run ci' },
+  {
+    tag: 'fail',
+    kind: 'fail',
+    wait: 1100,
+    text: 'Architecture rule failed with 2 violations',
+    rule: '✕ each middleware is independent of all other middleware (shared code belongs in utils or a helper)',
+    files: [
+      'src/middleware/rate-limiter/index.ts → src/middleware/ip-restriction/index.ts',
+      'src/middleware/rate-limiter/index.ts → src/middleware/ip-restriction/matcher.ts',
+    ],
+    summary: 'Tests  1 failed | 6230 passed',
+  },
+  {
+    tag: 'agent',
+    kind: 'think',
+    wait: 1500,
+    type: 'The feature tests passed. CI found one architecture violation: middleware modules must be independent. I’ll move the shared matcher into the connection-info helper and rerun CI.',
+  },
+  { tag: 'edit', kind: 'agent', wait: 700, text: '+ src/helper/conninfo/ip-matcher.ts' },
+  { tag: 'ci', kind: 'run', wait: 800, text: 'npm run ci' },
+  { tag: 'pass', kind: 'pass', wait: 1100, text: 'All checks passed. 0 architecture violations.' },
+  {
+    tag: 'done',
+    kind: 'done',
+    wait: 700,
+    text: 'Ticket finished, architecture intact. No human involved.',
+  },
+];
+---
+
+<div class="agent-loop" data-agent-loop>
+  <div class="agent-loop__bar">
+    <span class="agent-loop__dots" aria-hidden="true">
+      <i></i>
+      <i></i>
+      <i></i>
+    </span>
+    <span>codex · hono · run r2</span>
+    <button class="agent-loop__replay" type="button" data-agent-replay>
+      Replay
+    </button>
+  </div>
+  <div class="agent-loop__body">
+    {lines.map((line) => (
+      <div class={`agent-line agent-line--${line.kind}`} data-wait={line.wait}>
+        <span class="agent-line__tag">{line.tag}</span>
+        {line.type ? (
+          <span class="agent-line__text agent-type">
+            <span class="agent-type__full">“{line.type}”</span>
+            <span class="agent-type__live" aria-hidden="true" />
+          </span>
+        ) : (
+          <span class="agent-line__text">
+            {line.text}
+            {line.rule && <span class="why-reason">{line.rule}</span>}
+            {line.files?.map((file) => (
+              <span class="why-files">{file}</span>
+            ))}
+            {line.summary && <span class="why-summary">{line.summary}</span>}
+          </span>
+        )}
+      </div>
+    ))}
+  </div>
+  <p class="agent-loop__note">
+    Abridged from a real run in our study: GPT-6.2-Astra in Codex CLI on hono. The file paths, the
+    failure and the agent’s reply are as logged; the rest is condensed.
+  </p>
+</div>
+
+<script>
+  const loop = document.querySelector<HTMLElement>('[data-agent-loop]');
+
+  if (loop) {
+    const lines = [...loop.querySelectorAll<HTMLElement>('.agent-line')];
+    const replay = loop.querySelector<HTMLButtonElement>('[data-agent-replay]');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let timers: number[] = [];
+
+    const clear = () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers = [];
+    };
+
+    const showAll = () => {
+      clear();
+      loop.classList.remove('is-playing');
+      lines.forEach((line) => {
+        line.classList.add('is-shown');
+        line.classList.remove('is-typing');
+        const live = line.querySelector<HTMLElement>('.agent-type__live');
+        if (live) live.textContent = '';
+      });
+    };
+
+    const type = (line: HTMLElement) => {
+      const full = line.querySelector<HTMLElement>('.agent-type__full')?.textContent ?? '';
+      const live = line.querySelector<HTMLElement>('.agent-type__live');
+      if (!live) return 0;
+      line.classList.add('is-typing');
+      live.textContent = '';
+      const step = 12;
+      for (let index = 1; index <= full.length; index += 1) {
+        timers.push(
+          window.setTimeout(() => {
+            live.textContent = full.slice(0, index);
+          }, index * step),
+        );
+      }
+      timers.push(
+        window.setTimeout(
+          () => {
+            line.classList.remove('is-typing');
+            live.textContent = '';
+          },
+          full.length * step + 250,
+        ),
+      );
+      return full.length * step + 250;
+    };
+
+    const play = () => {
+      clear();
+      if (reduceMotion.matches) {
+        showAll();
+        return;
+      }
+      loop.classList.add('is-playing');
+      lines.forEach((line) => line.classList.remove('is-shown', 'is-typing', 'is-flash'));
+      let at = 250;
+      lines.forEach((line) => {
+        at += Number(line.dataset.wait ?? 600);
+        const typed = line.querySelector('.agent-type__live') !== null;
+        timers.push(
+          window.setTimeout(() => {
+            line.classList.add('is-shown');
+            if (line.classList.contains('agent-line--fail')) line.classList.add('is-flash');
+            if (typed) type(line);
+          }, at),
+        );
+        if (typed) {
+          const length = line.querySelector('.agent-type__full')?.textContent?.length ?? 0;
+          at += length * 12 + 250;
+        }
+      });
+    };
+
+    replay?.addEventListener('click', play);
+
+    if (!reduceMotion.matches && 'IntersectionObserver' in window) {
+      // Hide the lines only once we know the replay will run.
+      loop.classList.add('is-playing');
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) {
+            observer.disconnect();
+            play();
+          }
+        },
+        { threshold: 0.35 },
+      );
+      observer.observe(loop);
+    }
+
+    reduceMotion.addEventListener('change', () => {
+      if (reduceMotion.matches) showAll();
+    });
+  }
+</script>

@@ -1,0 +1,1322 @@
+---
+import AgentLoop from '@components/why/AgentLoop.astro';
+import EarthGlobe from '@components/why/EarthGlobe.astro';
+import ProjectMark from '@components/ProjectMark.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { contactEmail, team } from '@data/contributors';
+import { projects } from '@data/projects';
+import { statsSnapshot } from '@data/stats';
+import { relatedStudies, studyPaper, studyResults, studyScale } from '@data/study';
+import '@styles/why.css';
+
+const title = 'Why we exist';
+const description =
+  'The world runs on software and AI agents now write all of it. Verification is the new bottleneck. Why we build agent-native architecture tests, and the evidence.';
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: 'Why we exist',
+  url: 'https://www.archunit.net/why-we-exist/',
+  description,
+  publisher: { '@type': 'Organization', name: 'ArchUnit', url: 'https://www.archunit.net/' },
+};
+
+const tickerSystems = [
+  '/ payments-core',
+  '/ er-triage',
+  '/ power-grid',
+  '/ flight-control',
+  '/ s-bahn-signalling',
+  '/ weather-model',
+  '/ traffic-control',
+  '/ clinical-records',
+  '/ stock-exchange',
+  '/ satellite-uplink',
+  '/ wiesn-bookings',
+  '/ border-control',
+];
+
+const milestones = [
+  {
+    year: '1946',
+    title: 'ENIAC is unveiled',
+    copy: 'The first general-purpose electronic computer goes on show in Philadelphia: 30 tons and about 18,000 vacuum tubes.',
+    dot: 'var(--w-cyan)',
+  },
+  {
+    year: '1969',
+    title: 'Two computers talk',
+    copy: 'UCLA sends the first message over ARPANET to the Stanford Research Institute. The system crashes after two letters: “LO”.',
+    dot: 'var(--w-blue)',
+  },
+  {
+    year: '1991',
+    title: 'The web opens',
+    copy: 'The World Wide Web goes public. Within a generation, news, commerce and friendship move online.',
+    dot: 'var(--w-violet)',
+  },
+  {
+    year: '2026',
+    title: 'Everything is software',
+    copy: 'Payments, hospitals, power grids, air traffic and national defence all run on code.',
+    dot: 'var(--w-amber)',
+    now: true,
+  },
+];
+
+const ledgerRows = [
+  ['salary · •••4821', '+ € 3,240.00'],
+  ['rent · •••1907', '− € 1,150.00'],
+  ['card · bakery', '− € 4.80'],
+  ['transfer · •••5530', '+ € 60.00'],
+  ['card · pharmacy', '− € 18.25'],
+  ['refund · •••0042', '+ € 12.99'],
+  ['card · s-bahn', '− € 3.70'],
+  ['invoice · •••7713', '+ € 980.00'],
+];
+
+// Deterministic pseudo-random hex for the "secrets" card (32-bit LCG, top four bits).
+let seed = 1946;
+const hex = Array.from({ length: 900 }, () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return '0123456789abcdef'[seed >>> 28];
+}).join('');
+
+const codeColumns = [
+  [
+    'export async function settle(batch: Batch) {',
+    '  const ledger = await openLedger(batch.region)',
+    '  for (const entry of batch.entries) {',
+    '    ledger.post(entry.account, entry.amount)',
+    '  }',
+    "  log.info('batch settled', { id: batch.id })",
+    '  return ledger.commit()',
+    '}',
+    '',
+    'export function route(call: Call): Trunk {',
+    '  const trunk = trunks.nearest(call.origin)',
+    "  log.debug('routing call', call.id)",
+    '  return trunk.reserve(call)',
+    '}',
+    '',
+  ],
+  [
+    'def triage(patient: Patient) -> Priority:',
+    '    vitals = monitor.read(patient.id)',
+    '    if vitals.spo2 < 92:',
+    '        return Priority.URGENT',
+    '    logger.info("triaged %s", patient.id)',
+    '    return score(vitals)',
+    '',
+    'def forecast(cell: Cell) -> Forecast:',
+    '    state = assimilate(cell.observations)',
+    '    logger.debug("cell %s ready", cell.id)',
+    '    return model.step(state, hours=6)',
+    '',
+  ],
+  [
+    'fn balance(grid: &mut Grid, demand: f64) {',
+    '    let supply = grid.available();',
+    '    if supply < demand {',
+    '        grid.dispatch(Reserve::Spinning);',
+    '    }',
+    '    tracing::info!(demand, "grid balanced");',
+    '}',
+    '',
+    'fn verify(token: &Token) -> Result<Claims> {',
+    '    let claims = token.decode(&KEYS)?;',
+    '    tracing::debug!(sub = %claims.sub);',
+    '    Ok(claims)',
+    '}',
+    '',
+  ],
+  [
+    'func (s *Signal) Advance(ctx context.Context) error {',
+    '    next := s.plan.Next(s.state)',
+    '    if err := s.interlock.Check(next); err != nil {',
+    '        return err',
+    '    }',
+    '    log.Printf("signal %s -> %s", s.id, next)',
+    '    return s.apply(ctx, next)',
+    '}',
+    '',
+    'func Clear(f Flight) Clearance {',
+    '    slot := tower.NextSlot(f.Runway)',
+    '    log.Printf("cleared %s", f.Callsign)',
+    '    return Clearance{Flight: f, Slot: slot}',
+    '}',
+    '',
+  ],
+  [
+    '@Transactional',
+    'public Booking reserve(Table table, Guest guest) {',
+    '    var slot = calendar.lock(table);',
+    '    log.info("reserved {}", slot);',
+    '    return bookings.save(new Booking(slot, guest));',
+    '}',
+    '',
+    'public Receipt pay(Order order) {',
+    '    var auth = gateway.authorize(order.total());',
+    '    log.info("authorized {}", order.id());',
+    '    return receipts.issue(order, auth);',
+    '}',
+    '',
+  ],
+  [
+    'public async Task<Dose> Prescribe(Order order)',
+    '{',
+    '    var dose = await formulary.Check(order);',
+    '    _logger.LogInformation("dose {Id}", order.Id);',
+    '    return dose;',
+    '}',
+    '',
+    'public Shipment Dispatch(Parcel parcel)',
+    '{',
+    '    var hub = network.Nearest(parcel.Zip);',
+    '    _logger.LogInformation("sent {Id}", parcel.Id);',
+    '    return hub.Load(parcel);',
+    '}',
+    '',
+  ],
+];
+const isLogLine = (line: string) => /log|tracing::|_logger/i.test(line);
+
+const streams = Array.from({ length: 16 }, (_, index) => {
+  const start = 12 + index * 14.4;
+  const end = 120 + (index - 7.5) * 1.2;
+  return `M0 ${start.toFixed(1)} C 320 ${start.toFixed(1)}, 400 ${end.toFixed(1)}, 566 ${end.toFixed(1)}`;
+});
+
+const archLayers = [
+  { name: 'ui', path: 'src/ui/**', color: '#74e0ff', y: 16 },
+  { name: 'api', path: 'src/api/**', color: '#b6a2ff', y: 116 },
+  { name: 'domain', path: 'src/domain/**', color: '#ffd58a', y: 216 },
+  { name: 'data', path: 'src/data/**', color: '#62f0ae', y: 316 },
+];
+
+const [slopCodeBench, zhu, dente] = relatedStudies;
+
+const harnessCells = [
+  {
+    tags: 'Computational · Guide',
+    title: 'A map, not a memo',
+    copy: 'Rules state the architecture exactly, in code an agent reads before it writes: which modules exist and which way dependencies may point. Diagram exports draw the same map.',
+    rgb: '116, 224, 255',
+  },
+  {
+    tags: 'Inferential · Guide',
+    title: 'Every rule says why',
+    copy: 'Each rule carries its reason, in the test name or with .because(). The agent learns the intent, not only the constraint: shared code belongs in a helper.',
+    rgb: '182, 162, 255',
+  },
+  {
+    tags: 'Computational · Sensor',
+    title: 'The gate',
+    copy: 'Rules run with the test suite and in CI, deterministic on every run. Böckeler’s own example of a computational sensor is a hook that runs architecture tests to check module boundaries.',
+    rgb: '98, 240, 174',
+  },
+  {
+    tags: 'Inferential · Sensor',
+    title: 'Failures a model can reason about',
+    copy: 'A violation names the file, the import and the rule it broke, with the rule’s reason, so the agent can work out the fix. Böckeler calls signals like this “a positive kind of prompt injection”.',
+    rgb: '255, 182, 92',
+  },
+];
+
+const pillars = [
+  {
+    title: 'Agents see the rules',
+    copy: 'The architecture lives in the repository as code, next to the tests the agent already runs. No wiki page, no whiteboard, no tribal knowledge.',
+    icon: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  },
+  {
+    title: 'Agents see every violation',
+    copy: 'A broken rule fails the test run. The log names the file, the forbidden import and the rule with its reason, right where the agent is already reading.',
+    icon: 'M4 5h16v14H4z M8 10l3 2-3 2 M13 15h3',
+  },
+  {
+    title: 'Agents fix their own design',
+    copy: 'Claude Code and Codex read the failure, move the code to where the rule wants it and rerun the tests. In our study, every real violation an agent hit was fixed in the design, not in the test.',
+    icon: 'M21 12a9 9 0 1 1-3-6.7 M21 4v5h-5',
+  },
+  {
+    title: 'One suite for every agent',
+    copy: 'Claude Code, Codex, Cursor, bots and people all run the same tests. Nothing to keep in sync per tool, nothing that only works for one of them.',
+    icon: 'M4 7h16 M4 12h16 M4 17h16',
+  },
+];
+
+const safeguards = [
+  {
+    title: 'Nothing to special-case',
+    copy: 'Rules check the dependency graph of the whole codebase, not one input against one expected output. There is no return value to hard-code.',
+  },
+  {
+    title: 'Empty rules fail',
+    copy: 'A rule whose selector matches no files fails by default, so moving or renaming code cannot quietly switch a rule off.',
+  },
+  {
+    title: 'Same answer, every run',
+    copy: 'Results are deterministic and ordered. Rerunning until the check happens to pass does not work.',
+  },
+  {
+    title: 'Rule changes are visible',
+    copy: 'Specs live in the repository. Protect them with code owners and a required check, and every rule change becomes a reviewed decision.',
+  },
+];
+
+const roundDown = (value: number, step: number) => Math.floor(value / step) * step;
+const lifetimeLabel = `${(roundDown(statsSnapshot.knownLifetimeDownloads, 100_000) / 1_000_000).toFixed(1)}M+`;
+const recentLabel = `${roundDown(statsSnapshot.knownRecentDownloads, 50_000) / 1_000}K+`;
+const starsLabel = statsSnapshot.totalStars.toLocaleString('en-US');
+
+const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents and architecture tests')}`;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  image="/images/og-why-we-exist.png"
+  schema={schema}
+  darkChrome
+>
+  <div class="why" data-why>
+    <!-- Hero: night side of the Earth -->
+    <section class="why-hero" data-earth-section aria-labelledby="why-title">
+      <EarthGlobe />
+      <div class="shell why-hero__content">
+        <p class="why-kicker" style="--k: var(--w-amber)">
+          Why we exist
+        </p>
+        <h1 id="why-title">
+          The world runs on <em>software.</em>
+        </h1>
+        <p class="why-hero__lede">
+          Since ENIAC was unveiled in 1946, almost everything we value has turned into bits. Now{' '}
+          <strong>AI agents write those bits</strong>. We exist to make sure what they write holds
+          up.
+        </p>
+      </div>
+      <div class="why-hero__anchor" data-earth-anchor></div>
+      <a class="why-hero__cue" href="#bits">
+        Scroll<span></span>
+      </a>
+      <div class="why-ticker" aria-hidden="true">
+        <div class="why-ticker__track">
+          {[...tickerSystems, ...tickerSystems].map((system) => (
+            <span>{system}</span>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Everything became bits -->
+    <section class="why-section why-bits" id="bits" aria-labelledby="bits-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker">The computer revolution</p>
+          <h2 class="why-h2" id="bits-title">
+            Everything we value <em>became bits.</em>
+          </h2>
+          <p class="why-lede">
+            In eighty years, software went from one machine filling a room to the layer under almost
+            every part of life.{' '}
+            <strong>
+              Communication, money, transactions, national security, secrets and the databases that
+              hold them
+            </strong>
+            : all of it is code now.
+          </p>
+        </div>
+
+        <ol class="why-timeline">
+          {milestones.map((milestone, index) => (
+            <li
+              class:list={['why-milestone', { 'why-milestone--now': milestone.now }]}
+              style={`--dot: ${milestone.dot}; --delay: ${index * 120}ms`}
+              data-why-reveal
+            >
+              <span class="why-milestone__year">{milestone.year}</span>
+              <h3>{milestone.title}</h3>
+              <p>{milestone.copy}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div class="why-systems">
+          <article class="why-system" style="--rgb: 116, 224, 255" data-why-reveal>
+            <div class="why-system__visual" aria-hidden="true">
+              <div class="sv-chat">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+            <div class="why-system__body">
+              <span class="why-system__tag">/ messaging</span>
+              <h3>Communication</h3>
+              <p>Every call, message and video is encoded, routed and stored by software.</p>
+            </div>
+          </article>
+          <article class="why-system" style="--rgb: 255, 213, 138; --delay: 80ms" data-why-reveal>
+            <div class="why-system__visual" aria-hidden="true">
+              <div class="sv-ledger">
+                <div>
+                  {[...ledgerRows, ...ledgerRows].map(([label, amount]) => (
+                    <span>
+                      {label}
+                      <b>{amount}</b>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div class="why-system__body">
+              <span class="why-system__tag">/ payments-core</span>
+              <h3>Money</h3>
+              <p>Salaries, savings and every card payment are transactions in a database.</p>
+            </div>
+          </article>
+          <article class="why-system" style="--rgb: 98, 240, 174; --delay: 160ms" data-why-reveal>
+            <div class="why-system__visual" aria-hidden="true">
+              <svg class="sv-ecg" viewBox="0 0 300 100" preserveAspectRatio="none">
+                <path
+                  pathLength="1"
+                  d="M0 62 H70 L78 54 L86 62 H112 L120 18 L128 92 L136 62 H170 L180 52 L190 62 H300"
+                ></path>
+              </svg>
+              <div class="sv-vitals">
+                <span>HR</span>
+                <strong>73</strong>
+                <em>SpO₂ 98</em>
+              </div>
+            </div>
+            <div class="why-system__body">
+              <span class="why-system__tag">/ er-triage</span>
+              <h3>Health</h3>
+              <p>Triage, imaging, prescriptions and the monitors at the bedside run on code.</p>
+            </div>
+          </article>
+          <article class="why-system" style="--rgb: 255, 182, 92" data-why-reveal>
+            <div class="why-system__visual" aria-hidden="true">
+              <svg class="sv-grid" viewBox="0 0 300 150">
+                <path class="wire" d="M40 46 Q95 70 150 46 T260 46"></path>
+                <path class="wire" d="M40 62 Q95 86 150 62 T260 62"></path>
+                <path class="pulse" pathLength="1" d="M40 46 Q95 70 150 46 T260 46"></path>
+                <path class="pulse" pathLength="1" d="M40 62 Q95 86 150 62 T260 62"></path>
+                <path
+                  class="tower"
+                  d="M32 150 L40 38 L48 150 M28 46 H52 M26 62 H54 M35 96 H45 M37 80 L46 128 M43 80 L34 128"
+                ></path>
+                <path
+                  class="tower"
+                  d="M142 150 L150 38 L158 150 M138 46 H162 M136 62 H164 M145 96 H155 M147 80 L156 128 M153 80 L144 128"
+                ></path>
+                <path
+                  class="tower"
+                  d="M252 150 L260 38 L268 150 M248 46 H272 M246 62 H274 M255 96 H265 M257 80 L266 128 M263 80 L254 128"
+                ></path>
+              </svg>
+            </div>
+            <div class="why-system__body">
+              <span class="why-system__tag">/ power-grid</span>
+              <h3>Energy</h3>
+              <p>Grids balance supply and demand in software, every second of every day.</p>
+            </div>
+          </article>
+          <article class="why-system" style="--rgb: 182, 162, 255; --delay: 80ms" data-why-reveal>
+            <div class="why-system__visual" aria-hidden="true">
+              <div class="sv-runway">
+                <div class="sv-runway__plane">
+                  <div class="sv-runway__lights">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="why-system__body">
+              <span class="why-system__tag">/ flight-control</span>
+              <h3>Mobility</h3>
+              <p>Air traffic, rail signalling and the traffic lights on your street follow code.</p>
+            </div>
+          </article>
+          <article class="why-system" style="--rgb: 255, 125, 156; --delay: 160ms" data-why-reveal>
+            <div class="why-system__visual" aria-hidden="true">
+              <div class="sv-cipher">
+                <div class="sv-cipher__lines">
+                  <div>
+                    {hex}
+                    {hex}
+                  </div>
+                </div>
+                <svg viewBox="0 0 48 48">
+                  <rect x="10" y="21" width="28" height="20" rx="4"></rect>
+                  <path d="M16 21v-6a8 8 0 0 1 16 0v6 M24 29v5"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="why-system__body">
+              <span class="why-system__tag">/ national-security</span>
+              <h3>Secrets</h3>
+              <p>
+                Intelligence, defence and the databases that hold a nation’s secrets are bits,
+                guarded by code.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <p class="why-bits__close" data-why-reveal>
+          All of it is bits. For eighty years, <em>people wrote them.</em>
+        </p>
+      </div>
+    </section>
+
+    <!-- The shift -->
+    <section class="why-section why-shift" aria-labelledby="shift-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker" style="--k: var(--w-violet)">
+            The shift
+          </p>
+          <h2 class="why-h2" id="shift-title">
+            Then the way we write software <em>changed.</em>
+          </h2>
+        </div>
+        <div class="why-moments">
+          <article class="why-moment" style="--rgb: 116, 224, 255" data-why-reveal>
+            <span class="why-moment__date">30 November 2022</span>
+            <h3>ChatGPT</h3>
+            <p>
+              A chat window put a capable pair programmer in front of millions of developers
+              overnight. Code started to be generated, not only typed.
+            </p>
+          </article>
+          <article class="why-moment" style="--rgb: 255, 182, 92; --delay: 140ms" data-why-reveal>
+            <span class="why-moment__date">24 November 2025</span>
+            <h3>Claude Opus 4.5</h3>
+            <p>
+              Agents went from suggesting code to shipping it. Give one a ticket and it plans, edits
+              across the codebase, runs the tests and opens the pull request.
+            </p>
+          </article>
+        </div>
+
+        <div class="why-hundred" data-why-reveal>
+          <div class="why-codewall" aria-hidden="true">
+            {codeColumns.map((column, index) => <pre style={`--speed: ${22 + index * 5}s`}>
+                  {[...column, ...column].map((line) => (
+                    <span class:list={{ 'is-log': isLogLine(line) }}>{line + '\n'}</span>
+                  ))}
+                </pre>)}
+          </div>
+          <p class="why-hundred__kicker">Today</p>
+          <p
+            class="why-hundred__number"
+            aria-hidden="true"
+            data-count-to="100"
+            data-count-suffix="%"
+          >
+            100%
+          </p>
+          <h2 class="why-hundred__caption">
+            <span class="sr-only">100% </span>of code is written by AI agents.
+          </h2>
+          <p class="why-hundred__note">Even the log lines.</p>
+          <p class="why-hundred__copy">
+            Features, refactors, migrations, tests and the one-line change that adds a log
+            statement. People decide what to build. Agents write it.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- The bottleneck -->
+    <section class="why-section why-bottleneck" aria-labelledby="bottleneck-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker" style="--k: var(--w-gold)">
+            The new bottleneck
+          </p>
+          <h2 class="why-h2" id="bottleneck-title">
+            Writing code is solved. <em>Verifying it is not.</em>
+          </h2>
+          <p class="why-lede">
+            The skills and the bottlenecks have moved. It has never been easier to generate tens of
+            thousands of lines in an hour. The hard part is everything after: knowing that what was
+            written is right.
+          </p>
+        </div>
+
+        <div class="why-funnel-wrap" data-why-reveal>
+          <svg class="why-funnel" viewBox="0 0 1000 240" aria-hidden="true">
+            <defs>
+              <linearGradient
+                id="funnel-stream"
+                gradientUnits="userSpaceOnUse"
+                x1="0"
+                y1="0"
+                x2="600"
+                y2="0"
+              >
+                <stop offset="0" stop-color="#74e0ff"></stop>
+                <stop offset="0.6" stop-color="#b6a2ff"></stop>
+                <stop offset="1" stop-color="#ffd58a"></stop>
+              </linearGradient>
+            </defs>
+            {streams.map((path) => (
+              <path class="stream" d={path} />
+            ))}
+            <rect class="neck" x="560" y="102" width="74" height="36" rx="18"></rect>
+            <path class="trickle" d="M634 120 H1000"></path>
+          </svg>
+          <div class="why-funnel__legend">
+            <span>
+              <b>Generation</b>tens of thousands of lines an hour
+            </span>
+            <span>
+              <b>Verification</b>the neck of the bottle
+            </span>
+            <span>
+              <b>Shipped with confidence</b>what actually counts
+            </span>
+          </div>
+        </div>
+
+        <ol class="why-questions">
+          <li data-why-reveal>
+            <span>Is it correct?</span>
+          </li>
+          <li data-why-reveal style="--delay: 80ms">
+            <span>Will it stay maintainable at this pace?</span>
+          </li>
+          <li data-why-reveal style="--delay: 160ms">
+            <span>Will it collapse into a big ball of mud?</span>
+          </li>
+          <li data-why-reveal style="--delay: 240ms">
+            <span>Did it just open a security hole?</span>
+          </li>
+        </ol>
+
+        <p class="why-bottleneck__close" data-why-reveal>
+          A software factory is only as good as its <em>checks.</em>
+        </p>
+      </div>
+    </section>
+
+    <!-- The evidence -->
+    <section class="why-section why-erosion" aria-labelledby="erosion-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker" style="--k: var(--w-red)">
+            The evidence
+          </p>
+          <h2 class="why-h2" id="erosion-title">
+            Even the best models <span class="why-glitch">erode</span> your architecture.
+          </h2>
+          <p class="why-lede">
+            We know this is a problem because it has been measured. Frontier agents pass the tests
+            in front of them and still break the design around them, one reasonable-looking import
+            at a time. Nothing fails, so nobody notices, and the mess compounds.
+          </p>
+        </div>
+
+        <div class="why-erosion__grid">
+          <div class="why-evidence">
+            {[slopCodeBench, zhu, dente].map(
+              (study, index) =>
+                study && (
+                  <a
+                    class="why-proof"
+                    href={study.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={`--delay: ${index * 80}ms`}
+                    data-why-reveal
+                  >
+                    <span class="why-proof__figure">{study.figure}</span>
+                    <p>{study.claim}</p>
+                    <span class="why-proof__meta">
+                      {study.authors} · {study.title} ↗
+                    </span>
+                  </a>
+                ),
+            )}
+            <a class="why-proof why-proof--ours" href={studyPaper.path} data-why-reveal>
+              <span class="why-proof__figure">1 in 4</span>
+              <p>
+                ticket chains in our study ended with the architecture broken when agents worked
+                without architecture tests. No later ticket repaired the damage.
+              </p>
+              <span class="why-proof__meta">Niessen, Kruse & Heimann, 2026 · our study →</span>
+            </a>
+            <a
+              class="why-proof why-proof--ours why-proof--wide"
+              href={studyPaper.path}
+              data-why-reveal
+            >
+              <span class="why-proof__figure">8 of 8</span>
+              <p>
+                runs in which Claude Opus 5.5, the strongest model we tested, broke an unwritten
+                rule on the same ticket. Even the best models take shortcuts when nothing stops
+                them.
+              </p>
+              <span class="why-proof__meta">Niessen, Kruse & Heimann, 2026 · our study →</span>
+            </a>
+          </div>
+
+          <figure class="why-arch" data-why-reveal>
+            <svg viewBox="0 0 420 400" aria-hidden="true">
+              <defs>
+                <marker
+                  id="arch-arrow"
+                  viewBox="0 0 10 10"
+                  refX="5"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 L10 5 L0 10 z" fill="rgba(200, 210, 230, 0.6)"></path>
+                </marker>
+              </defs>
+              {archLayers.map((layer) => (
+                <g class="layer">
+                  <rect x="40" y={layer.y} width="340" height="64" rx="14" stroke={layer.color} />
+                  <text x="64" y={layer.y + 38} fill={layer.color}>
+                    {layer.name}
+                  </text>
+                  <text class="path" x="356" y={layer.y + 38} text-anchor="end">
+                    {layer.path}
+                  </text>
+                </g>
+              ))}
+              <path class="down" d="M210 80 V110" marker-end="url(#arch-arrow)"></path>
+              <path class="down" d="M210 180 V210" marker-end="url(#arch-arrow)"></path>
+              <path class="down" d="M210 280 V310" marker-end="url(#arch-arrow)"></path>
+              <path
+                class="violation"
+                pathLength="1"
+                style="--delay: 200ms"
+                d="M48 72 C 8 150, 8 270, 48 344"
+              ></path>
+              <path
+                class="violation"
+                pathLength="1"
+                style="--delay: 800ms"
+                d="M372 328 C 414 260, 414 140, 372 60"
+              ></path>
+              <path
+                class="violation"
+                pathLength="1"
+                style="--delay: 1400ms"
+                d="M300 216 C 324 204, 324 192, 300 180"
+              ></path>
+              <circle class="violation-end" cx="48" cy="344" r="4" style="--delay: 200ms"></circle>
+              <circle class="violation-end" cx="372" cy="60" r="4" style="--delay: 800ms"></circle>
+              <circle
+                class="violation-end"
+                cx="300"
+                cy="180"
+                r="4"
+                style="--delay: 1400ms"
+              ></circle>
+            </svg>
+            <figcaption class="why-arch__caption">
+              <span>Illustration: a layered app after a few unguarded sessions</span>
+              <b>3 new violations</b>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- The fix -->
+    <section class="why-section why-fix" aria-labelledby="fix-title">
+      <div class="shell">
+        <p class="why-kicker" style="--k: #ff7a4d" data-why-reveal>
+          The answer
+        </p>
+        <h2 class="why-neon" id="fix-title" data-why-reveal>
+          <span class="why-neon__top">Architecture</span>
+          <span class="why-neon__bottom">Tests</span>
+        </h2>
+        <p class="why-fix__lede" data-why-reveal>
+          Define your rules once. Enforce them on <em>every line your agents write.</em>
+        </p>
+        <p class="why-lede why-center" data-why-reveal>
+          An architecture test is your architecture, written as code and run with your test suite.
+          It passes or fails the same way on every run, for every model and every developer. With a
+          required CI check, a failing rule blocks the merge.
+        </p>
+
+        <div class="why-rule">
+          <div class="why-code" data-why-reveal>
+            <div class="why-code__bar">
+              <i></i>
+              <i></i>
+              <i></i>
+              <span>architecture.spec.ts · one of ten rules on hono</span>
+            </div>
+            <pre><code><span class="c-fn">it</span>(<span class="c-test">'each middleware is independent of all other middleware '</span> +
+   <span class="c-test">'(shared code belongs in utils or a helper)'</span>, <span class="c-key">async</span> () =&gt; {'{'}
+  <span class="c-key">const</span> rule = <span class="c-fn">projectFiles</span>(TSCONFIG)
+    .<span class="c-fn">inPath</span>(<span class="c-str">`src/middleware/${'{'}middleware{'}'}/**`</span>)
+    .<span class="c-fn">shouldNot</span>()
+    .<span class="c-fn">dependOnFiles</span>()
+    .<span class="c-fn">inPath</span>(<span class="c-str">'src/middleware/**'</span>, {'{'}
+      except: {'{'} inPath: <span class="c-str">`src/middleware/${'{'}middleware{'}'}/**`</span> {'}'},
+    {'}'})
+  <span class="c-key">await</span> <span class="c-fn">expect</span>(rule).<span class="c-fn">toPassAsync</span>()
+{'}'})</code></pre>
+          </div>
+          <div class="why-mw" data-why-reveal style="--delay: 120ms">
+            <svg viewBox="0 0 420 270" aria-hidden="true">
+              <defs>
+                <marker
+                  id="mw-ok"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 L10 5 L0 10 z" fill="#62f0ae"></path>
+                </marker>
+              </defs>
+              <g class="mw-box">
+                <rect x="10" y="20" width="178" height="64" rx="14"></rect>
+                <text class="mw-dir" x="99" y="46">
+                  src/middleware/
+                </text>
+                <text class="mw-name" x="99" y="68">
+                  rate-limiter
+                </text>
+              </g>
+              <g class="mw-box">
+                <rect x="232" y="20" width="178" height="64" rx="14"></rect>
+                <text class="mw-dir" x="321" y="46">
+                  src/middleware/
+                </text>
+                <text class="mw-name" x="321" y="68">
+                  ip-restriction
+                </text>
+              </g>
+              <path class="mw-blocked" d="M188 52 H232"></path>
+              <g class="mw-x">
+                <circle cx="210" cy="52" r="11"></circle>
+                <path d="M205.5 47.5 L214.5 56.5 M214.5 47.5 L205.5 56.5"></path>
+              </g>
+              <g class="mw-box mw-box--helper">
+                <rect x="90" y="180" width="240" height="64" rx="14"></rect>
+                <text class="mw-dir" x="210" y="206">
+                  src/helper/conninfo/
+                </text>
+                <text class="mw-name" x="210" y="228">
+                  ip-matcher.ts
+                </text>
+              </g>
+              <path class="mw-ok" d="M99 84 L156 174" marker-end="url(#mw-ok)"></path>
+              <path class="mw-ok" d="M321 84 L264 174" marker-end="url(#mw-ok)"></path>
+            </svg>
+            <p class="why-mw__status">✓ passing: shared code moved into a helper</p>
+          </div>
+        </div>
+
+        <div class="why-results" data-why-reveal>
+          <div class="why-result">
+            <strong>
+              <span class="bad">1 in 4</span> <span class="dim">→</span> <span class="good">0</span>
+            </strong>
+            <p>
+              ticket chains ended with a broken architecture without tests. With tests, none did.
+            </p>
+          </div>
+          <div class="why-result">
+            <strong>×{studyResults.costRatio}</strong>
+            <p>
+              cost with tests, relative to without (95% CI {studyResults.costInterval}). Correctness
+              unchanged.
+            </p>
+          </div>
+          <div class="why-result">
+            <strong>{studyResults.judgePreference}</strong>
+            <p>
+              of blinded quality judgements preferred the code written with tests (p ={' '}
+              {studyResults.judgeP}).
+            </p>
+          </div>
+          <div class="why-result">
+            <strong>
+              <span class="good">{studyResults.tampering}</span>
+            </strong>
+            <p>
+              agents weakened, skipped or deleted a test. When one failed, they fixed the design.
+            </p>
+          </div>
+        </div>
+
+        <div class="why-fix__study" data-why-reveal>
+          <p>
+            <strong>From our pre-registered study.</strong> {studyScale.tickets} tickets, about{' '}
+            {studyScale.tokensLabel} tokens, agents from Anthropic and OpenAI in Claude Code and
+            Codex CLI, three TypeScript codebases.
+          </p>
+          <a class="button button--small why-button-light" href={studyPaper.path}>
+            Read the study →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verification engineering -->
+    <section class="why-section why-harness" aria-labelledby="harness-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker" style="--k: var(--w-blue)">
+            Verification engineering
+          </p>
+          <h2 class="why-h2" id="harness-title">
+            Verification is now <em>an engineering discipline.</em>
+          </h2>
+          <p class="why-lede">
+            If agents write the code, the job is building the harness around them: the checks that
+            steer them before they act and catch them after. Architecture tests do both.
+          </p>
+        </div>
+
+        <div class="why-harness__grid">
+          <div class="why-panel" data-why-reveal>
+            <p class="why-panel__label">Our model</p>
+            <h3>The verification pyramid</h3>
+            <p>
+              Like the testing pyramid, for agent-written code. A wide base of deterministic checks
+              runs on every change in seconds. Inferential checks catch what rules cannot express.
+              Human judgement, the scarcest resource, sits at the top.
+            </p>
+            <div class="why-pyramid">
+              <div class="why-tier why-tier--top">
+                <strong>Human judgement</strong>
+                <span>intent and sign-off</span>
+              </div>
+              <div class="why-tier why-tier--mid">
+                <strong>Inferential checks</strong>
+                <span>AI review, LLM as judge</span>
+              </div>
+              <div class="why-tier why-tier--base">
+                <strong>Deterministic checks</strong>
+                <span>types, tests, linters</span>
+                <em class="why-tier__flag">+ architecture tests</em>
+              </div>
+            </div>
+            <div class="why-pyramid__axis" aria-hidden="true">
+              <span>↑ rarer, slower, costlier</span>
+              <span>every change ↓</span>
+            </div>
+          </div>
+
+          <div class="why-panel" data-why-reveal style="--delay: 120ms">
+            <p class="why-panel__label">After Birgitta Böckeler</p>
+            <h3>Guides and sensors</h3>
+            <p>
+              Böckeler sorts the controls around a coding agent by when they act, guides before and
+              sensors after, and by how they work: computational or inferential. Most tools fill one
+              square. Architecture tests fill all four.
+            </p>
+            <div class="why-matrix">
+              <div class="why-matrix__head why-matrix__head--col1">
+                <strong>Computational</strong>
+                <span>deterministic and fast, run by the CPU</span>
+              </div>
+              <div class="why-matrix__head why-matrix__head--col2">
+                <strong>Inferential</strong>
+                <span>semantic, read and reasoned about by a model</span>
+              </div>
+              <div class="why-matrix__head why-matrix__head--row1">
+                <strong>Guides</strong>
+                <span>steer before the agent acts</span>
+              </div>
+              <div class="why-matrix__head why-matrix__head--row2">
+                <strong>Sensors</strong>
+                <span>check after the agent acts</span>
+              </div>
+              <div class="why-matrix__cells">
+                <span class="why-matrix__span" aria-hidden="true"></span>
+                <span class="why-matrix__badge">Architecture tests span all four</span>
+                {harnessCells.map((cell) => (
+                  <article class="why-cell" style={`--rgb: ${cell.rgb}`}>
+                    <p class="why-cell__tags">{cell.tags}</p>
+                    <h4>{cell.title}</h4>
+                    <p>{cell.copy}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+            <p class="why-harness__source">
+              Guides and sensors, computational and inferential: Birgitta Böckeler,{' '}
+              <a
+                href="https://martinfowler.com/articles/harness-engineering.html"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Harness engineering for coding agent users
+              </a>
+              , martinfowler.com, April 2026. The pyramid is our own framing.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agent native -->
+    <section class="why-section why-agents" aria-labelledby="agents-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker" style="--k: var(--w-green)">
+            Agent native
+          </p>
+          <h2 class="why-agents__statement" id="agents-title">
+            <strong>100% agent native.</strong>
+            <span>Zero advantage as a human.</span>
+          </h2>
+          <p class="why-lede">
+            Architecture tests are not a human tool with an agent mode bolted on. The rules live in
+            the repository the agent already works in. A violation fails the test run the agent
+            already started and lands in the log it already reads, worded so a model knows what to
+            do next.{' '}
+            <strong>
+              Claude Code and Codex take that output and fix their own code and design
+            </strong>
+            . Everything a person gets from an architecture test, an agent gets too. Nothing more,
+            nothing less.
+          </p>
+        </div>
+
+        <div class="why-agents__grid">
+          <div data-why-reveal>
+            <AgentLoop />
+          </div>
+          <ul class="why-pillars">
+            {pillars.map((pillar, index) => (
+              <li data-why-reveal style={`--delay: ${index * 90}ms`}>
+                <span class="why-pillars__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d={pillar.icon} />
+                  </svg>
+                </span>
+                <h3>{pillar.title}</h3>
+                <p>{pillar.copy}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="why-guard" data-why-reveal>
+          <div class="why-guard__head">
+            <h3>Built so agents cannot cheat their way to green.</h3>
+            <p>
+              Agents under pressure game their tests. In{' '}
+              <a href="https://arxiv.org/abs/2510.20270" target="_blank" rel="noreferrer">
+                ImpossibleBench
+              </a>
+              , where the tests had been made impossible to pass honestly,{' '}
+              <strong>GPT-5 cheated on 76% of the tasks</strong> in one SWE-bench variant: it edited
+              tests, overloaded comparison operators and special-cased the checks. Architecture
+              tests leave far less room for that.
+            </p>
+          </div>
+          <ul class="why-guard__list">
+            {safeguards.map((safeguard) => (
+              <li>
+                <h4>{safeguard.title}</h4>
+                <p>{safeguard.copy}</p>
+              </li>
+            ))}
+          </ul>
+          <p class="why-guard__proof">
+            <strong>{studyResults.tampering}</strong>
+            <span>
+              agents in our study weakened, skipped or deleted an architecture test. When a test
+              failed, they fixed the design.
+            </span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- The two bottlenecks -->
+    <section class="why-section why-factory" aria-labelledby="factory-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker" style="--k: var(--w-rose)">
+            The two bottlenecks
+          </p>
+          <h2 class="why-h2" id="factory-title">
+            A software factory needs <em>two things</em> it does not have yet.
+          </h2>
+          <p class="why-lede">
+            Agents can already produce software at industrial scale. What turns that output into a
+            factory is quality control, and two problems stand in the way: verification and
+            security.
+          </p>
+        </div>
+        <div class="why-bottlenecks">
+          <article class="why-bottleneck-card" style="--rgb: 116, 224, 255" data-why-reveal>
+            <span class="why-bottleneck-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+            <h3>Verification</h3>
+            <p>
+              Is the code right, and will it stay right? Architecture tests turn your design into
+              deterministic checks that every agent runs on every change.
+            </p>
+            <ul>
+              <li>Executable architecture rules in nine languages</li>
+              <li>Deterministic results in the test run and in CI</li>
+              <li>Failures an agent can act on without help</li>
+            </ul>
+          </article>
+          <article
+            class="why-bottleneck-card"
+            style="--rgb: 255, 125, 156; --delay: 120ms"
+            data-why-reveal
+          >
+            <span class="why-bottleneck-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 11h14v10H5z M8 11V7a4 4 0 1 1 8 0v4"></path>
+              </svg>
+            </span>
+            <h3>Security</h3>
+            <p>
+              Many security holes are architecture holes: a controller that reaches the database
+              directly, a module that touches secrets it should never see, a dependency nobody
+              approved. Architecture tests close those paths by rule.
+            </p>
+            <ul>
+              <li>Sensitive modules behind explicit boundaries</li>
+              <li>Forbidden dependencies and packages banned</li>
+              <li>The shortcut caught before it ships</li>
+            </ul>
+          </article>
+        </div>
+        <p class="why-factory__close" data-why-reveal>
+          Solve both and the factory works. <strong>That is the work we have chosen.</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- ArchUnit Everything -->
+    <section class="why-section why-everything" aria-labelledby="everything-title">
+      <div class="shell">
+        <div data-why-reveal>
+          <p class="why-kicker" style="--k: var(--w-gold)">
+            ArchUnit Everything
+          </p>
+          <h2 class="why-h2" id="everything-title">
+            Now for <em>every language.</em>
+          </h2>
+          <p class="why-lede">
+            We started with TypeScript and Python. With ArchUnit Everything, the family now covers
+            nine ecosystems: one way of thinking about architecture, native to each language.
+          </p>
+        </div>
+
+        <div class="why-langs">
+          {projects.map((project, index) => (
+            <a
+              class="why-lang"
+              href={`/${project.slug}/`}
+              style={`--accent: ${project.accent}; --delay: ${(index % 3) * 70}ms`}
+              data-why-reveal
+            >
+              <ProjectMark
+                monogram={project.monogram}
+                name={project.name}
+                accent={project.accent}
+                accentSoft={project.accentSoft}
+                size="small"
+                logo={project.logo}
+              />
+              <span class="why-lang__text">
+                <strong class="why-lang__name">{project.name}</strong>
+                <span class="why-lang__language">{project.language}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+
+        <div class="why-stats" data-why-reveal>
+          <div class="why-stat">
+            <strong>{lifetimeLabel}</strong>
+            <span>downloads in total</span>
+          </div>
+          <div class="why-stat">
+            <strong>{recentLabel}</strong>
+            <span>downloads in the last 30 days</span>
+          </div>
+          <div class="why-stat">
+            <strong>{starsLabel}</strong>
+            <span>stars on GitHub</span>
+          </div>
+        </div>
+        <p class="why-stats__note">
+          Known downloads from public registries, snapshot of {statsSnapshot.dateLabel}.{' '}
+          <a href="/stats/">See project stats</a>.
+        </p>
+
+        <div class="why-film" data-why-reveal>
+          <div>
+            <h3>The one-minute version.</h3>
+            <p>
+              From a world that runs on software to agents that follow your architecture, every
+              time. Our launch film for ArchUnit Everything.
+            </p>
+            <small>Earth imagery: NASA.</small>
+          </div>
+          <div class="why-film__frame">
+            <video
+              controls
+              preload="none"
+              playsinline
+              width="1280"
+              height="720"
+              poster="/video/archunit-everything-poster.jpg"
+              aria-label="ArchUnit Everything launch film, 57 seconds"
+            >
+              <source src="/video/archunit-everything.mp4" type="video/mp4" />
+              <a href="/video/archunit-everything.mp4">Download the launch film (MP4)</a>
+            </video>
+          </div>
+        </div>
+
+        <div class="why-team" data-why-reveal>
+          <div class="why-team__faces">
+            {team.map((member) => (
+              <a href={`/team/${member.slug}/`} title={member.name}>
+                <img
+                  src={member.photoUrl}
+                  alt={member.name}
+                  width="58"
+                  height="58"
+                  loading="lazy"
+                />
+              </a>
+            ))}
+          </div>
+          <p>
+            <strong>Built in the open by a small team</strong> and its contributors, from München,
+            for every team that lets agents change its code.
+          </p>
+          <a class="button button--small button--ghost" href="/team/">
+            Meet the team
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mission at dawn -->
+    <section class="why-mission" data-why-observe aria-labelledby="mission-title">
+      <div class="why-mission__stars" aria-hidden="true"></div>
+      <div class="why-rays" aria-hidden="true"></div>
+      <div class="why-sun" aria-hidden="true"></div>
+      <div class="why-horizon" aria-hidden="true"></div>
+      <div class="shell" data-why-reveal>
+        <p class="why-kicker">Our mission</p>
+        <h2 class="why-mission__display" id="mission-title">
+          Agents write the world’s software. <em>We make it worthy of the world.</em>
+        </h2>
+        <p class="why-mission__statement">
+          Software is how humanity scales its best ideas. When agents can write it safely,
+          everything that runs on code gets better, faster and cheaper: medicine, energy, science
+          and the public services people rely on. Verification and security are what stand in the
+          way. <strong>We solve both, so agents can give that prosperity back to humanity.</strong>
+        </p>
+        <div class="why-mission__actions">
+          <a class="button why-button-light" href="/#libraries">
+            Start with your language
+          </a>
+          <a class="button why-button-glass" href={studyPaper.path}>
+            Read the study
+          </a>
+          <a class="button why-button-glass" href={contactHref}>
+            Talk to us
+          </a>
+        </div>
+      </div>
+      <p class="why-mission__sign">
+        <img src="/logos/archunitts.png" alt="" width="22" height="22" />
+        archunit.net
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-why]');
+
+  if (root) {
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targets = [
+      ...root.querySelectorAll<HTMLElement>('[data-why-reveal], [data-why-observe]'),
+    ];
+
+    const countUp = (element: HTMLElement) => {
+      const to = Number(element.dataset.countTo ?? 0);
+      const suffix = element.dataset.countSuffix ?? '';
+      const started = performance.now();
+      const duration = 1900;
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - started) / duration);
+        const eased = 1 - Math.pow(1 - progress, 4);
+        element.textContent = `${Math.round(to * eased)}${suffix}`;
+        if (progress < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+      // Content stays visible without JavaScript; only arm the reveal once it can run.
+      const viewport = window.innerHeight;
+      targets.forEach((element) => {
+        const rect = element.getBoundingClientRect();
+        if (rect.top < viewport && rect.bottom > 0) element.classList.add('is-in');
+      });
+      root.querySelectorAll<HTMLElement>('[data-count-to]').forEach((counter) => {
+        const host = counter.closest('[data-why-reveal]');
+        if (host && !host.classList.contains('is-in')) {
+          counter.textContent = `0${counter.dataset.countSuffix ?? ''}`;
+        }
+      });
+      root.classList.add('why--animate');
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const element = entry.target as HTMLElement;
+            element.classList.add('is-in');
+            observer.unobserve(element);
+            element.querySelectorAll<HTMLElement>('[data-count-to]').forEach(countUp);
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+      );
+      targets.forEach((element) => {
+        if (!element.classList.contains('is-in')) observer.observe(element);
+      });
+    } else {
+      targets.forEach((element) => element.classList.add('is-in'));
+    }
+  }
+</script>

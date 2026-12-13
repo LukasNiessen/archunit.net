@@ -1,0 +1,434 @@
+---
+/**
+ * A dotted night-side Earth with real city lights and data arcs, drawn on a canvas.
+ * The globe rises from the bottom of its section. It pauses off screen and stays still
+ * for visitors who prefer reduced motion.
+ */
+---
+
+<div class="earth" data-earth aria-hidden="true">
+  <canvas class="earth__canvas"></canvas>
+  <span class="earth__fallback"></span>
+</div>
+
+<script>
+  import { earthGrid } from '@data/earthGrid';
+
+  type City = { name: string; lat: number; lon: number };
+  type Dot = { x: number; y: number; z: number; level: number; twinkle: number };
+  type Arc = { points: [number, number, number][]; speed: number; offset: number; hue: number };
+
+  const host = document.querySelector<HTMLElement>('[data-earth]');
+  const canvas = host?.querySelector('canvas');
+  const context = canvas?.getContext('2d');
+  const section = host?.closest<HTMLElement>('[data-earth-section]');
+  const anchor = section?.querySelector<HTMLElement>('[data-earth-anchor]');
+
+  if (host && canvas && context && section) {
+    const ctx = context;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const DEG = Math.PI / 180;
+
+    // Decode the 2-bit grid.
+    const bytes = Uint8Array.from(atob(earthGrid.data), (char) => char.charCodeAt(0));
+    const cellAt = (lat: number, lon: number) => {
+      const x = Math.min(earthGrid.width - 1, Math.floor(((lon + 180) / 360) * earthGrid.width));
+      const y = Math.min(earthGrid.height - 1, Math.floor(((90 - lat) / 180) * earthGrid.height));
+      const index = y * earthGrid.width + x;
+      return (bytes[index >> 2]! >> (6 - 2 * (index & 3))) & 3;
+    };
+
+    const toVector = (lat: number, lon: number): [number, number, number] => [
+      Math.cos(lat * DEG) * Math.cos(lon * DEG),
+      Math.sin(lat * DEG),
+      Math.cos(lat * DEG) * Math.sin(lon * DEG),
+    ];
+
+    const buildDots = (count: number) => {
+      const dots: Dot[] = [];
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < count; i += 1) {
+        const y = 1 - (2 * (i + 0.5)) / count;
+        const lat = Math.asin(y) / DEG;
+        const lon = (((((i * golden) / DEG) % 360) + 360) % 360) - 180;
+        const level = cellAt(lat, lon);
+        if (!level) continue;
+        const [vx, vy, vz] = toVector(lat, lon);
+        dots.push({ x: vx, y: vy, z: vz, level, twinkle: Math.random() * Math.PI * 2 });
+      }
+      return dots;
+    };
+
+    const cities: Record<string, City> = {
+      munich: { name: 'München', lat: 48.14, lon: 11.58 },
+      newYork: { name: 'New York', lat: 40.71, lon: -74.0 },
+      sanFrancisco: { name: 'San Francisco', lat: 37.77, lon: -122.42 },
+      london: { name: 'London', lat: 51.5, lon: -0.12 },
+      tokyo: { name: 'Tokyo', lat: 35.68, lon: 139.69 },
+      singapore: { name: 'Singapore', lat: 1.35, lon: 103.82 },
+      mumbai: { name: 'Mumbai', lat: 19.08, lon: 72.88 },
+      saoPaulo: { name: 'São Paulo', lat: -23.55, lon: -46.63 },
+      lagos: { name: 'Lagos', lat: 6.52, lon: 3.38 },
+      dubai: { name: 'Dubai', lat: 25.2, lon: 55.27 },
+      seoul: { name: 'Seoul', lat: 37.57, lon: 126.98 },
+      toronto: { name: 'Toronto', lat: 43.65, lon: -79.38 },
+      nairobi: { name: 'Nairobi', lat: -1.29, lon: 36.82 },
+      stockholm: { name: 'Stockholm', lat: 59.33, lon: 18.07 },
+      paris: { name: 'Paris', lat: 48.86, lon: 2.35 },
+      reykjavik: { name: 'Reykjavík', lat: 64.15, lon: -21.94 },
+    };
+    const routes: [keyof typeof cities, keyof typeof cities][] = [
+      ['munich', 'newYork'],
+      ['munich', 'tokyo'],
+      ['munich', 'mumbai'],
+      ['munich', 'lagos'],
+      ['munich', 'stockholm'],
+      ['london', 'newYork'],
+      ['newYork', 'sanFrancisco'],
+      ['sanFrancisco', 'tokyo'],
+      ['tokyo', 'singapore'],
+      ['singapore', 'mumbai'],
+      ['dubai', 'nairobi'],
+      ['newYork', 'saoPaulo'],
+      ['paris', 'toronto'],
+      ['stockholm', 'seoul'],
+      ['london', 'dubai'],
+      ['reykjavik', 'toronto'],
+    ];
+
+    const buildArc = (from: City, to: City, index: number): Arc => {
+      const a = toVector(from.lat, from.lon);
+      const b = toVector(to.lat, to.lon);
+      const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+      const omega = Math.acos(dot);
+      const lift = 0.04 + 0.15 * (omega / Math.PI);
+      const points: [number, number, number][] = [];
+      const steps = 48;
+      for (let step = 0; step <= steps; step += 1) {
+        const t = step / steps;
+        const s = Math.sin(omega) || 1;
+        const wa = Math.sin((1 - t) * omega) / s;
+        const wb = Math.sin(t * omega) / s;
+        const h = 1 + lift * Math.sin(Math.PI * t);
+        points.push([
+          (wa * a[0] + wb * b[0]) * h,
+          (wa * a[1] + wb * b[1]) * h,
+          (wa * a[2] + wb * b[2]) * h,
+        ]);
+      }
+      return {
+        points,
+        speed: 0.07 + (index % 5) * 0.018,
+        offset: (index * 0.37) % 1,
+        hue: index % 3,
+      };
+    };
+    const arcs = routes.map(([from, to], index) => buildArc(cities[from]!, cities[to]!, index));
+    const munich = toVector(cities.munich!.lat, cities.munich!.lon);
+
+    // Sprites for glowing lights.
+    const sprite = (inner: string, outer: string, size = 64) => {
+      const element = document.createElement('canvas');
+      element.width = element.height = size;
+      const sctx = element.getContext('2d')!;
+      const gradient = sctx.createRadialGradient(
+        size / 2,
+        size / 2,
+        0,
+        size / 2,
+        size / 2,
+        size / 2,
+      );
+      gradient.addColorStop(0, inner);
+      gradient.addColorStop(0.25, outer);
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+      sctx.fillStyle = gradient;
+      sctx.fillRect(0, 0, size, size);
+      return element;
+    };
+    const amberGlow = sprite('rgba(255,236,200,1)', 'rgba(255,170,80,0.45)');
+    const cyanGlow = sprite('rgba(220,250,255,1)', 'rgba(110,220,255,0.5)');
+
+    const stars = Array.from({ length: 150 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.1 + 0.25,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.4 + Math.random() * 1.4,
+    }));
+
+    let dots: Dot[] = [];
+    let dotCount = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let radius = 0;
+    let cx = 0;
+    let cy = 0;
+    let running = false;
+    let visible = true;
+    let frame = 0;
+    let pointerTarget = 0;
+    let pointer = 0;
+    const start = performance.now();
+    const tilt = 20 * DEG;
+    const baseSpin = (90 - cities.munich!.lon) * DEG;
+
+    const layout = () => {
+      const rect = section.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      const narrow = width < 760;
+      radius = narrow ? Math.max(width * 0.86, 300) : Math.min(width * 0.42, 660);
+      const anchorTop = anchor ? anchor.offsetTop : height * 0.5;
+      cx = width / 2;
+      cy = anchorTop + radius + (narrow ? 8 : 24);
+      const count = narrow ? 7000 : 11000;
+      if (dotCount !== count) {
+        dots = buildDots(count);
+        dotCount = count;
+      }
+    };
+
+    const rotate = (x: number, y: number, z: number, spin: number): [number, number, number] => {
+      const cosS = Math.cos(spin);
+      const sinS = Math.sin(spin);
+      const x1 = x * cosS - z * sinS;
+      const z1 = x * sinS + z * cosS;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+      const y2 = y * cosT - z1 * sinT;
+      const z2 = y * sinT + z1 * cosT;
+      return [x1, y2, z2];
+    };
+
+    const draw = (now: number) => {
+      const t = (now - start) / 1000;
+      const animate = !reduceMotion.matches;
+      pointer += (pointerTarget - pointer) * 0.04;
+      const spin = baseSpin + (animate ? t * 0.035 : 0) + pointer;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      // Stars above the horizon.
+      ctx.globalCompositeOperation = 'source-over';
+      for (const star of stars) {
+        const sx = star.x * width;
+        const sy = star.y * (cy - radius * 0.2);
+        const alpha = animate ? 0.35 + 0.45 * Math.sin(t * star.speed + star.phase) ** 2 : 0.55;
+        ctx.fillStyle = `rgba(210,225,255,${alpha * 0.8})`;
+        ctx.fillRect(sx, sy, star.r, star.r);
+      }
+
+      // Atmosphere.
+      const halo = ctx.createRadialGradient(cx, cy, radius * 0.92, cx, cy, radius * 1.32);
+      halo.addColorStop(0, 'rgba(70,140,255,0.42)');
+      halo.addColorStop(0.18, 'rgba(70,130,255,0.18)');
+      halo.addColorStop(0.5, 'rgba(120,90,255,0.06)');
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 1.32, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Planet body.
+      const body = ctx.createRadialGradient(
+        cx - radius * 0.25,
+        cy - radius * 0.55,
+        radius * 0.1,
+        cx,
+        cy,
+        radius,
+      );
+      body.addColorStop(0, '#0d1a3a');
+      body.addColorStop(0.6, '#070d22');
+      body.addColorStop(1, '#03060f');
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Graticule.
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(120,160,255,0.07)';
+      for (let lon = -180; lon < 180; lon += 30) {
+        ctx.beginPath();
+        let open = false;
+        for (let lat = -90; lat <= 90; lat += 6) {
+          const [vx, vy, vz] = toVector(lat, lon);
+          const [x, y, z] = rotate(vx, vy, vz, spin);
+          if (z <= 0) {
+            open = false;
+            continue;
+          }
+          const px = cx + x * radius;
+          const py = cy - y * radius;
+          if (!open) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+          open = true;
+        }
+        ctx.stroke();
+      }
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let open = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const [vx, vy, vz] = toVector(lat, lon);
+          const [x, y, z] = rotate(vx, vy, vz, spin);
+          if (z <= 0) {
+            open = false;
+            continue;
+          }
+          const px = cx + x * radius;
+          const py = cy - y * radius;
+          if (!open) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+          open = true;
+        }
+        ctx.stroke();
+      }
+
+      // Land dots.
+      const dotSize = width < 760 ? 1.5 : 1.7;
+      for (const dot of dots) {
+        const [x, y, z] = rotate(dot.x, dot.y, dot.z, spin);
+        if (z <= 0.02) continue;
+        const px = cx + x * radius;
+        const py = cy - y * radius;
+        if (py > height + 4) continue;
+        const limb = Math.pow(z, 0.7);
+        if (dot.level === 1) {
+          ctx.fillStyle = `rgba(150,185,245,${0.16 + 0.5 * limb})`;
+          ctx.fillRect(px - dotSize / 2, py - dotSize / 2, dotSize, dotSize);
+        }
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const dot of dots) {
+        if (dot.level < 2) continue;
+        const [x, y, z] = rotate(dot.x, dot.y, dot.z, spin);
+        if (z <= 0.02) continue;
+        const px = cx + x * radius;
+        const py = cy - y * radius;
+        if (py > height + 10) continue;
+        const flicker = animate ? 0.82 + 0.18 * Math.sin(t * 2.2 + dot.twinkle) : 1;
+        const strength = (dot.level === 3 ? 1 : 0.62) * Math.pow(z, 0.6) * flicker;
+        const size = (dot.level === 3 ? 13 : 8) * (0.7 + 0.3 * z);
+        ctx.globalAlpha = Math.min(1, strength);
+        ctx.drawImage(amberGlow, px - size / 2, py - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+
+      // Arcs and travelling pulses.
+      const project = (p: [number, number, number]) => {
+        const [x, y, z] = rotate(p[0], p[1], p[2], spin);
+        const outside = x * x + y * y > 1;
+        return { px: cx + x * radius, py: cy - y * radius, visible: z > 0 || outside, z };
+      };
+      const colours = ['110,220,255', '185,160,255', '255,190,120'];
+      arcs.forEach((arc) => {
+        const projected = arc.points.map(project);
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(${colours[arc.hue]},0.38)`;
+        ctx.beginPath();
+        let open = false;
+        projected.forEach((point) => {
+          if (!point.visible) {
+            open = false;
+            return;
+          }
+          if (!open) ctx.moveTo(point.px, point.py);
+          else ctx.lineTo(point.px, point.py);
+          open = true;
+        });
+        ctx.stroke();
+
+        const phase = animate ? (t * arc.speed + arc.offset) % 1 : arc.offset;
+        const head = Math.floor(phase * (projected.length - 1));
+        for (let trail = 0; trail < 7; trail += 1) {
+          const point = projected[head - trail];
+          if (!point || !point.visible) continue;
+          const size = 14 - trail * 1.6;
+          ctx.globalAlpha = 0.9 - trail * 0.12;
+          ctx.drawImage(cyanGlow, point.px - size / 2, point.py - size / 2, size, size);
+        }
+        ctx.globalAlpha = 1;
+      });
+
+      // München, where we build.
+      const [mx, my, mz] = rotate(munich[0], munich[1], munich[2], spin);
+      if (mz > 0.15) {
+        const px = cx + mx * radius;
+        const py = cy - my * radius;
+        const pulse = animate ? (t * 0.6) % 1 : 0.4;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = `rgba(255,210,150,${(1 - pulse) * 0.85})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(px, py, 4 + pulse * 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,240,215,0.95)';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = `rgba(255,226,186,${Math.min(1, (mz - 0.15) * 3)})`;
+        ctx.fillText('/ münchen', px + 12, py - 10);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    };
+
+    const loop = (now: number) => {
+      draw(now);
+      if (running) frame = requestAnimationFrame(loop);
+    };
+    const play = () => {
+      if (running || reduceMotion.matches || !visible || document.hidden) return;
+      running = true;
+      frame = requestAnimationFrame(loop);
+    };
+    const pause = () => {
+      running = false;
+      cancelAnimationFrame(frame);
+    };
+
+    layout();
+    draw(performance.now());
+    host.classList.add('is-ready');
+    play();
+
+    new ResizeObserver(() => {
+      layout();
+      draw(performance.now());
+    }).observe(section);
+
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        if (visible) play();
+        else pause();
+      },
+      { threshold: 0 },
+    ).observe(section);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pause();
+      else play();
+    });
+    reduceMotion.addEventListener('change', () => {
+      if (reduceMotion.matches) {
+        pause();
+        draw(performance.now());
+      } else play();
+    });
+    section.addEventListener('pointermove', (event) => {
+      const rect = section.getBoundingClientRect();
+      pointerTarget = ((event.clientX - rect.left) / rect.width - 0.5) * 0.5;
+    });
+  }
+</script>

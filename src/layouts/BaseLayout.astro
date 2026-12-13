@@ -11,6 +11,8 @@ interface Props {
   schema?: Record<string, unknown> | Record<string, unknown>[];
   robots?: string;
   alternateHeader?: boolean;
+  /** Keep the header and footer dark in both themes, for art-directed dark pages. */
+  darkChrome?: boolean;
 }
 
 const {
@@ -21,6 +23,7 @@ const {
   schema,
   robots = 'index, follow',
   alternateHeader = false,
+  darkChrome = false,
 } = Astro.props;
 const siteTitle = title === 'ArchUnit' ? title : title + ' | ArchUnit';
 const canonical = new URL(canonicalPath, Astro.site);
@@ -84,7 +87,7 @@ const defaultSchema = {
       set:html={JSON.stringify(schema ?? defaultSchema)}
     ></script>
   </head>
-  <body class:list={{ 'header-on-alternate': alternateHeader }}>
+  <body class:list={{ 'header-on-alternate': alternateHeader, 'chrome-dark': darkChrome }}>
     <a class="skip-link" href="#main-content">
       Skip to content
     </a>
