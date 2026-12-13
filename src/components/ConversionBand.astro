@@ -9,6 +9,8 @@ interface Props {
   primaryHref?: string;
   secondaryLabel?: string;
   secondaryHref?: string;
+  /** How many words at the end of the title take the editorial accent. */
+  accent?: number;
 }
 
 const demoHref = `mailto:${contactEmail}?subject=${encodeURIComponent('ArchUnit demo request')}`;
@@ -20,14 +22,28 @@ const {
   primaryHref = '/#libraries',
   secondaryLabel = 'Request a demo',
   secondaryHref = demoHref,
+  accent = 1,
 } = Astro.props;
+const words = title.split(' ');
+const lead = words.slice(0, -accent).join(' ');
+const tail = words.slice(-accent).join(' ');
 ---
 
 <section class="conversion-band">
   <div class="shell conversion-band__inner">
+    <div class="dawn" aria-hidden="true">
+      <span class="dawn__stars"></span>
+      <span class="dawn__sun"></span>
+      <span class="dawn__planet"></span>
+      <span class="dawn__flare"></span>
+    </div>
     <div>
       <p class="eyebrow">{eyebrow}</p>
-      <h2>{title}</h2>
+      <h2>
+        {lead}
+        {lead && ' '}
+        <em>{tail}</em>
+      </h2>
     </div>
     <div class="conversion-band__action">
       <p>{copy}</p>

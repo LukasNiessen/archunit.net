@@ -4,13 +4,22 @@ interface Props {
   title: string;
   copy?: string;
   align?: 'left' | 'center';
+  /** How many words at the end of the title take the editorial accent. */
+  accent?: number;
 }
 
-const { eyebrow, title, copy, align = 'left' } = Astro.props;
+const { eyebrow, title, copy, align = 'left', accent = 0 } = Astro.props;
+const words = title.split(' ');
+const lead = accent > 0 ? words.slice(0, -accent).join(' ') : title;
+const tail = accent > 0 ? words.slice(-accent).join(' ') : '';
 ---
 
 <div class:list={['section-heading', 'section-heading--' + align]}>
   <p class="eyebrow">{eyebrow}</p>
-  <h2>{title}</h2>
+  <h2>
+    {lead}
+    {tail && ' '}
+    {tail && <em>{tail}</em>}
+  </h2>
   {copy && <p class="section-heading__copy">{copy}</p>}
 </div>

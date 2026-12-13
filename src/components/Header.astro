@@ -177,6 +177,12 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('ArchUn
         <GithubIcon />
         <span>GitHub</span>
       </a>
+      <a class="button button--small button--ghost header-contact" href={contactHref}>
+        Contact sales
+      </a>
+      <a class="button button--small button--lime header-started" href="/#libraries">
+        Get started
+      </a>
       <button class="theme-toggle" type="button" data-theme-toggle aria-label="Use light mode">
         <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
@@ -189,12 +195,6 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('ArchUn
           Use light mode
         </span>
       </button>
-      <a class="button button--small button--ghost header-contact" href={contactHref}>
-        Contact sales
-      </a>
-      <a class="button button--small button--lime header-started" href="/#libraries">
-        Get started
-      </a>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">
         <span class="sr-only">Toggle navigation</span>
         <span></span>

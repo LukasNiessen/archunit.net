@@ -62,19 +62,11 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--w-soft);
+  color: var(--w-muted);
   font-family: var(--mono);
   font-size: 0.72rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-}
-.why-kicker::before {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--k, var(--w-cyan));
-  box-shadow: 0 0 12px var(--k, var(--w-cyan));
-  content: '';
 }
 .why-h2 {
   max-width: 17ch;
@@ -315,9 +307,9 @@
   height: 1px;
   background: linear-gradient(
     90deg,
-    rgba(116, 224, 255, 0.1),
-    rgba(116, 224, 255, 0.6) 30%,
-    rgba(255, 182, 92, 0.8)
+    rgba(116, 224, 255, 0.05),
+    rgba(150, 180, 235, 0.28) 30%,
+    rgba(255, 182, 92, 0.42)
   );
   content: '';
 }
@@ -327,17 +319,18 @@
 }
 .why-milestone::before {
   position: absolute;
-  top: 0;
+  top: 3px;
   left: 0;
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--w-night-2);
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--dot, var(--w-cyan));
   border-radius: 50%;
-  background: var(--dot, var(--w-cyan));
-  box-shadow:
-    0 0 0 4px rgba(116, 224, 255, 0.12),
-    0 0 18px var(--dot, var(--w-cyan));
+  background: #060b1a;
+  box-shadow: 0 0 0 5px #060b1a;
   content: '';
+}
+.why-milestone:last-child::before {
+  background: var(--dot, var(--w-amber));
 }
 .why-milestone__year {
   display: block;
@@ -788,13 +781,13 @@
   background-clip: text;
   background-size: 200% 100%;
   color: transparent;
-  font-size: clamp(7rem, 27vw, 23rem);
+  font-size: clamp(5.6rem, 20vw, 16.5rem);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.075em;
   line-height: 0.82;
   animation: shimmer 9s ease-in-out infinite alternate;
-  filter: drop-shadow(0 20px 80px rgba(160, 120, 255, 0.25));
+  filter: drop-shadow(0 18px 60px rgba(160, 120, 255, 0.12));
 }
 @keyframes shimmer {
   to {
@@ -828,38 +821,6 @@
 /* ---------- Bottleneck ---------- */
 .why-bottleneck {
   background: linear-gradient(180deg, #08091d 0%, #0a0a1c 100%);
-}
-.why-funnel {
-  width: 100%;
-  height: auto;
-  margin-top: 64px;
-}
-.why-funnel .stream {
-  fill: none;
-  stroke: url(#funnel-stream);
-  stroke-dasharray: 6 14;
-  stroke-linecap: round;
-  stroke-width: 2;
-  animation: stream 0.9s linear infinite;
-}
-.why-funnel .trickle {
-  fill: none;
-  stroke: var(--w-gold);
-  stroke-dasharray: 4 40;
-  stroke-linecap: round;
-  stroke-width: 3;
-  animation: stream 3.2s linear infinite;
-  filter: drop-shadow(0 0 6px rgba(255, 213, 138, 0.9));
-}
-.why-funnel .neck {
-  fill: rgba(255, 213, 138, 0.06);
-  stroke: rgba(255, 213, 138, 0.45);
-  stroke-width: 1.2;
-}
-@keyframes stream {
-  to {
-    stroke-dashoffset: -20;
-  }
 }
 .why-questions {
   display: grid;
@@ -914,8 +875,8 @@
 .why-erosion {
   overflow: hidden;
   background:
-    radial-gradient(70% 50% at 50% 0%, rgba(255, 70, 90, 0.16), transparent 70%),
-    linear-gradient(180deg, #0a0a1c 0%, #0d0812 100%);
+    radial-gradient(60% 42% at 50% 0%, rgba(255, 130, 120, 0.055), transparent 70%),
+    linear-gradient(180deg, #0a0a1c 0%, #0b0a15 100%);
 }
 .why-erosion__grid {
   display: grid;
@@ -934,20 +895,20 @@
   align-content: start;
   padding: 24px;
   gap: 10px;
-  border: 1px solid rgba(255, 110, 120, 0.18);
+  border: 1px solid var(--w-line);
   border-radius: 22px;
-  background: linear-gradient(180deg, rgba(255, 93, 108, 0.07), rgba(255, 93, 108, 0.015));
+  background: var(--w-card);
   text-decoration: none;
   transition:
     border-color 250ms ease,
     transform 250ms ease;
 }
 a.why-proof:hover {
-  border-color: rgba(255, 110, 120, 0.45);
+  border-color: var(--w-line-strong);
   transform: translateY(-3px);
 }
 .why-proof__figure {
-  color: #ff8a95;
+  color: var(--w-text);
   font-size: clamp(2.2rem, 3.6vw, 3rem);
   font-weight: 780;
   letter-spacing: -0.045em;
@@ -1006,12 +967,12 @@ a.why-proof:hover {
 }
 .why-arch .violation {
   fill: none;
-  stroke: var(--w-red);
+  stroke: #f2787a;
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
   stroke-linecap: round;
-  stroke-width: 2;
-  filter: drop-shadow(0 0 6px rgba(255, 93, 108, 0.9));
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 3px rgba(255, 93, 108, 0.35));
   transition: stroke-dashoffset 1100ms cubic-bezier(0.5, 0, 0.2, 1);
   transition-delay: var(--delay, 0ms);
 }
@@ -1027,7 +988,7 @@ a.why-proof:hover {
   font-size: 0.72rem;
 }
 .why-arch__caption b {
-  color: var(--w-red);
+  color: #f0a29b;
   font-weight: 600;
 }
 .why-glitch {
@@ -1068,7 +1029,7 @@ a.why-proof:hover {
 .why-fix {
   overflow: hidden;
   background:
-    radial-gradient(50% 40% at 50% 12%, rgba(255, 80, 40, 0.12), transparent 70%),
+    radial-gradient(50% 40% at 50% 12%, rgba(255, 110, 70, 0.06), transparent 70%),
     linear-gradient(180deg, #0d0812 0%, #05060c 30%, #060915 100%);
   text-align: center;
 }
@@ -1076,7 +1037,7 @@ a.why-proof:hover {
   display: grid;
   justify-items: center;
   margin-top: 26px;
-  color: #ffe3d6;
+  color: #ffe9df;
   font-family: var(--w-serif);
   font-weight: 700;
   line-height: 0.95;
@@ -1086,10 +1047,10 @@ a.why-proof:hover {
   font-size: clamp(2rem, 9.2vw, 7.6rem);
   letter-spacing: 0.02em;
   text-shadow:
-    0 0 4px #fff2ea,
-    0 0 14px #ff7a4d,
-    0 0 34px #ff4a24,
-    0 0 70px rgba(255, 60, 20, 0.7);
+    0 0 2px rgba(255, 242, 234, 0.85),
+    0 0 10px rgba(255, 130, 80, 0.5),
+    0 0 26px rgba(255, 90, 45, 0.28),
+    0 0 60px rgba(255, 70, 30, 0.14);
 }
 .why-neon__bottom {
   display: flex;
@@ -1099,10 +1060,10 @@ a.why-proof:hover {
   font-size: clamp(1.9rem, 6vw, 5rem);
   letter-spacing: 0.08em;
   text-shadow:
-    0 0 4px #fff2ea,
-    0 0 14px #ff7a4d,
-    0 0 34px #ff4a24,
-    0 0 70px rgba(255, 60, 20, 0.7);
+    0 0 2px rgba(255, 242, 234, 0.85),
+    0 0 10px rgba(255, 130, 80, 0.5),
+    0 0 26px rgba(255, 90, 45, 0.28),
+    0 0 60px rgba(255, 70, 30, 0.14);
 }
 .why-neon__bottom::before,
 .why-neon__bottom::after {
@@ -1110,10 +1071,10 @@ a.why-proof:hover {
   height: 0.08em;
   min-height: 3px;
   border-radius: 4px;
-  background: #ffd9c9;
+  background: #ffdccd;
   box-shadow:
-    0 0 10px #ff7a4d,
-    0 0 26px #ff4a24;
+    0 0 8px rgba(255, 122, 77, 0.55),
+    0 0 20px rgba(255, 74, 36, 0.25);
   content: '';
 }
 .why--animate .is-in .why-neon {
@@ -1686,9 +1647,9 @@ a.why-proof:hover {
 .agent-line--fail {
   margin-block: 4px;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 93, 108, 0.35);
+  border: 1px solid rgba(255, 120, 120, 0.24);
   border-radius: 12px;
-  background: rgba(255, 93, 108, 0.08);
+  background: rgba(255, 110, 110, 0.05);
 }
 .agent-line--fail .agent-line__tag {
   color: var(--w-red);
@@ -1818,7 +1779,7 @@ a.why-proof:hover {
   line-height: 1.65;
 }
 .why-guard__head p strong {
-  color: #ffb3bd;
+  color: var(--w-text);
 }
 .why-guard__list {
   display: grid;
@@ -2150,119 +2111,151 @@ a.why-proof:hover {
   color: var(--w-text);
 }
 
-/* ---------- Mission: dawn ---------- */
+/* ---------- Mission: sunrise seen from orbit ---------- */
 .why-mission {
+  --limb: clamp(86px, 10vw, 136px);
+  --planet: clamp(1900px, 390vw, 6200px);
   position: relative;
   overflow: hidden;
-  padding: clamp(96px, 11vw, 150px) 0 clamp(240px, 30vw, 380px);
-  background: linear-gradient(
-    180deg,
-    #211239 0%,
-    #2c1446 16%,
-    #4b1c55 32%,
-    #7f2a5c 48%,
-    #c24a5f 62%,
-    #ee7f5d 73%,
-    #ffb56d 82%,
-    #ffd99c 90%,
-    #fff1d1 100%
-  );
+  padding: clamp(96px, 11vw, 150px) 0 clamp(250px, 30vw, 390px);
+  background:
+    radial-gradient(
+      70% 40% at 50% calc(100% - var(--limb)),
+      rgba(255, 178, 122, 0.24),
+      rgba(214, 120, 160, 0.08) 48%,
+      transparent 78%
+    ),
+    radial-gradient(
+      120% 58% at 50% calc(100% - var(--limb)),
+      rgba(98, 120, 255, 0.1),
+      transparent 72%
+    ),
+    linear-gradient(180deg, #211239 0%, #170f2e 20%, #0e0c24 50%, #0b0b1e 100%);
   text-align: center;
   isolation: isolate;
 }
 .why-mission__stars {
   position: absolute;
   z-index: -2;
-  inset: 0 0 50%;
+  inset: 0 0 40%;
   background-image:
-    radial-gradient(1px 1px at 12% 20%, rgba(255, 255, 255, 0.7), transparent 60%),
-    radial-gradient(1px 1px at 28% 8%, rgba(255, 255, 255, 0.55), transparent 60%),
-    radial-gradient(1.4px 1.4px at 46% 26%, rgba(255, 255, 255, 0.6), transparent 60%),
-    radial-gradient(1px 1px at 64% 12%, rgba(255, 255, 255, 0.5), transparent 60%),
-    radial-gradient(1.2px 1.2px at 82% 22%, rgba(255, 255, 255, 0.65), transparent 60%),
-    radial-gradient(1px 1px at 92% 6%, rgba(255, 255, 255, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 6% 40%, rgba(255, 255, 255, 0.4), transparent 60%),
-    radial-gradient(1px 1px at 74% 38%, rgba(255, 255, 255, 0.4), transparent 60%);
-  mask-image: linear-gradient(180deg, #000 30%, transparent);
+    radial-gradient(1px 1px at 12% 20%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1px 1px at 28% 8%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(1.2px 1.2px at 46% 26%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 64% 12%, rgba(255, 255, 255, 0.4), transparent 60%),
+    radial-gradient(1.2px 1.2px at 82% 22%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 92% 6%, rgba(255, 255, 255, 0.4), transparent 60%),
+    radial-gradient(1px 1px at 6% 40%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(1px 1px at 74% 38%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(1px 1px at 38% 48%, rgba(255, 255, 255, 0.25), transparent 60%),
+    radial-gradient(1px 1px at 88% 52%, rgba(255, 255, 255, 0.22), transparent 60%);
+  mask-image: linear-gradient(180deg, #000 40%, transparent);
 }
+/* The sun, just below the limb: a wide, soft bloom that the planet cuts in half. */
 .why-sun {
   position: absolute;
   z-index: -1;
-  bottom: clamp(30px, 6vw, 80px);
+  bottom: var(--limb);
   left: 50%;
-  width: clamp(420px, 70vw, 1100px);
-  aspect-ratio: 1;
-  border-radius: 50%;
+  width: clamp(560px, 86vw, 1440px);
+  height: clamp(230px, 27vw, 430px);
   background: radial-gradient(
-    circle,
-    #fffaf0 0%,
-    #fff0c8 9%,
-    rgba(255, 214, 140, 0.85) 18%,
-    rgba(255, 170, 100, 0.45) 34%,
-    rgba(255, 130, 110, 0.16) 52%,
-    transparent 68%
+    50% 50% at 50% 50%,
+    #fffdf7 0%,
+    rgba(255, 238, 206, 0.95) 2.2%,
+    rgba(255, 206, 150, 0.62) 8%,
+    rgba(255, 156, 116, 0.3) 22%,
+    rgba(178, 128, 255, 0.1) 42%,
+    transparent 70%
   );
   transform: translate(-50%, 50%);
-  transition: transform 2600ms cubic-bezier(0.2, 0.7, 0.1, 1);
+  transition:
+    opacity 2400ms ease,
+    transform 2800ms cubic-bezier(0.2, 0.7, 0.1, 1);
 }
 .why--animate .why-mission:not(.is-in) .why-sun {
-  transform: translate(-50%, 78%);
+  opacity: 0.3;
+  transform: translate(-50%, 64%) scale(0.9);
 }
-.why-rays {
+/* A thin anamorphic streak along the horizon. */
+.why-flare {
   position: absolute;
-  z-index: -1;
-  bottom: clamp(30px, 6vw, 80px);
+  z-index: 1;
+  bottom: var(--limb);
   left: 50%;
-  width: clamp(700px, 130vw, 2000px);
-  aspect-ratio: 1;
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(255, 236, 200, 0.13) 0deg 3deg,
-    transparent 3deg 14deg
+  width: clamp(520px, 94vw, 1560px);
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(170, 200, 255, 0.18) 18%,
+    rgba(232, 238, 255, 0.5) 40%,
+    #fff8ee 50%,
+    rgba(232, 238, 255, 0.5) 60%,
+    rgba(170, 200, 255, 0.18) 82%,
+    transparent
   );
-  animation: rays 90s linear infinite;
-  border-radius: 50%;
-  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 30%, transparent 62%);
-  mix-blend-mode: screen;
+  opacity: 0.8;
+  pointer-events: none;
   transform: translate(-50%, 50%);
+  transition:
+    opacity 1800ms ease 900ms,
+    transform 2600ms cubic-bezier(0.2, 0.7, 0.1, 1) 500ms;
 }
-@keyframes rays {
-  to {
-    transform: translate(-50%, 50%) rotate(360deg);
-  }
+.why-flare::before {
+  position: absolute;
+  inset: -14px 30%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 214, 170, 0.28), transparent 72%);
+  content: '';
 }
+.why--animate .why-mission:not(.is-in) .why-flare {
+  opacity: 0;
+  transform: translate(-50%, 50%) scaleX(0.4);
+}
+/* The planet: a dark limb with a fine blue atmosphere, warmed where the sun breaks through. */
 .why-horizon {
   position: absolute;
   z-index: 0;
-  bottom: calc(-1 * clamp(1600px, 360vw, 5600px) + clamp(70px, 9vw, 120px));
+  bottom: calc(var(--limb) - var(--planet));
   left: 50%;
-  width: clamp(1600px, 360vw, 5600px);
+  width: var(--planet);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 0%, #1a1030 0%, #08060f 12%, #05040a 40%);
+  background: radial-gradient(circle at 50% 0%, #121630 0%, #080a16 5%, #04050b 22%);
   box-shadow:
-    0 -2px 0 rgba(255, 244, 220, 0.9),
-    0 -10px 30px rgba(255, 210, 150, 0.8),
-    0 -40px 120px rgba(255, 170, 110, 0.55);
+    0 -1px 0 rgba(206, 226, 255, 0.7),
+    0 -3px 10px rgba(130, 180, 255, 0.32),
+    0 -18px 54px rgba(96, 132, 255, 0.15),
+    0 -64px 150px rgba(124, 100, 255, 0.07);
   transform: translateX(-50%);
 }
+.why-horizon::after {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgba(255, 236, 210, 0.95);
+  border-radius: 50%;
+  content: '';
+  mask-image: radial-gradient(
+    clamp(260px, 32vw, 560px) clamp(70px, 8vw, 130px) at 50% 0%,
+    #000 0%,
+    transparent 100%
+  );
+}
 .why-mission .why-kicker {
-  --k: var(--w-gold);
-  color: rgba(255, 238, 214, 0.9);
+  color: rgba(255, 232, 206, 0.66);
 }
 .why-mission__display {
   max-width: 16ch;
   margin: 26px auto 0;
   color: #fff;
-  font-size: clamp(2.9rem, 8vw, 7.4rem);
+  font-size: clamp(2.6rem, 6.7vw, 6.2rem);
   font-weight: 740;
-  letter-spacing: -0.055em;
-  line-height: 0.95;
-  text-shadow: 0 10px 60px rgba(40, 10, 60, 0.45);
+  letter-spacing: -0.052em;
+  line-height: 0.96;
   text-wrap: balance;
 }
 .why-mission__display em {
-  color: #ffe9c7;
+  color: #ffe2bd;
   font-family: var(--w-serif);
   font-style: italic;
   font-weight: 500;
@@ -2294,8 +2287,8 @@ a.why-proof:hover {
   background: #fff;
 }
 .why-button-glass {
-  border-color: rgba(255, 240, 220, 0.5);
-  background: rgba(255, 245, 230, 0.12);
+  border-color: rgba(255, 240, 220, 0.3);
+  background: rgba(255, 245, 230, 0.05);
   backdrop-filter: blur(8px);
   color: #fff;
 }
@@ -2307,7 +2300,7 @@ a.why-proof:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: rgba(255, 240, 220, 0.75);
+  color: rgba(226, 232, 255, 0.55);
   font-family: var(--mono);
   font-size: 0.7rem;
   letter-spacing: 0.24em;
@@ -2379,51 +2372,9 @@ a.why-proof:hover {
 .why-funnel-wrap {
   margin-top: 64px;
 }
-.why-funnel-wrap .why-funnel {
-  margin-top: 0;
-}
-.why-funnel .trickle {
-  animation-name: trickle;
-}
-@keyframes trickle {
-  to {
-    stroke-dashoffset: -44;
-  }
-}
-.why-funnel__legend {
-  display: grid;
-  margin-top: 18px;
-  gap: 18px;
-  grid-template-columns: 1fr 1fr 1fr;
-}
-.why-funnel__legend span {
-  display: grid;
-  gap: 4px;
-  color: var(--w-muted);
-  font-size: 0.86rem;
-  line-height: 1.45;
-}
-.why-funnel__legend span:nth-child(2) {
-  text-align: center;
-}
-.why-funnel__legend span:nth-child(3) {
-  text-align: right;
-}
-.why-funnel__legend b {
-  color: var(--w-text);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.why-funnel__legend span:nth-child(2) b {
-  color: var(--w-gold);
-}
-
 .why-arch .violation-end {
-  fill: var(--w-red);
-  filter: drop-shadow(0 0 5px rgba(255, 93, 108, 0.9));
+  fill: #f2787a;
+  filter: drop-shadow(0 0 3px rgba(255, 93, 108, 0.4));
   transition: opacity 300ms ease;
   transition-delay: calc(var(--delay, 0ms) + 1000ms);
 }
@@ -2551,17 +2502,17 @@ a.why-proof:hover {
     height: auto;
     background: linear-gradient(
       180deg,
-      rgba(116, 224, 255, 0.2),
-      rgba(116, 224, 255, 0.6) 40%,
-      rgba(255, 182, 92, 0.8)
+      rgba(116, 224, 255, 0.08),
+      rgba(150, 180, 235, 0.28) 40%,
+      rgba(255, 182, 92, 0.42)
     );
   }
   .why-milestone {
     padding: 0;
   }
   .why-milestone::before {
-    top: 10px;
-    left: -34px;
+    top: 13px;
+    left: -31px;
   }
   .why-moments,
   .why-bottlenecks,
@@ -2579,13 +2530,6 @@ a.why-proof:hover {
   }
   .why-codewall pre:nth-child(n + 4) {
     display: none;
-  }
-  .why-funnel__legend {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .why-funnel__legend span:nth-child(n) {
-    text-align: left;
   }
   .why-matrix {
     display: block;
@@ -2657,7 +2601,6 @@ a.why-proof:hover {
   .why-ticker__track,
   .why-codewall pre,
   .why-hundred__number,
-  .why-rays,
   .why-neon,
   .why-matrix__span {
     animation: none;

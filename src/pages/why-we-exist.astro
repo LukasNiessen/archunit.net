@@ -2,6 +2,7 @@
 import AgentLoop from '@components/why/AgentLoop.astro';
 import EarthGlobe from '@components/why/EarthGlobe.astro';
 import ProjectMark from '@components/ProjectMark.astro';
+import VerificationFunnel from '@components/VerificationFunnel.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import { contactEmail, team } from '@data/contributors';
 import { projects } from '@data/projects';
@@ -181,12 +182,6 @@ const codeColumns = [
   ],
 ];
 const isLogLine = (line: string) => /log|tracing::|_logger/i.test(line);
-
-const streams = Array.from({ length: 16 }, (_, index) => {
-  const start = 12 + index * 14.4;
-  const end = 120 + (index - 7.5) * 1.2;
-  return `M0 ${start.toFixed(1)} C 320 ${start.toFixed(1)}, 400 ${end.toFixed(1)}, 566 ${end.toFixed(1)}`;
-});
 
 const archLayers = [
   { name: 'ui', path: 'src/ui/**', color: '#74e0ff', y: 16 },
@@ -557,38 +552,7 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents
         </div>
 
         <div class="why-funnel-wrap" data-why-reveal>
-          <svg class="why-funnel" viewBox="0 0 1000 240" aria-hidden="true">
-            <defs>
-              <linearGradient
-                id="funnel-stream"
-                gradientUnits="userSpaceOnUse"
-                x1="0"
-                y1="0"
-                x2="600"
-                y2="0"
-              >
-                <stop offset="0" stop-color="#74e0ff"></stop>
-                <stop offset="0.6" stop-color="#b6a2ff"></stop>
-                <stop offset="1" stop-color="#ffd58a"></stop>
-              </linearGradient>
-            </defs>
-            {streams.map((path) => (
-              <path class="stream" d={path} />
-            ))}
-            <rect class="neck" x="560" y="102" width="74" height="36" rx="18"></rect>
-            <path class="trickle" d="M634 120 H1000"></path>
-          </svg>
-          <div class="why-funnel__legend">
-            <span>
-              <b>Generation</b>tens of thousands of lines an hour
-            </span>
-            <span>
-              <b>Verification</b>the neck of the bottle
-            </span>
-            <span>
-              <b>Shipped with confidence</b>what actually counts
-            </span>
-          </div>
+          <VerificationFunnel />
         </div>
 
         <ol class="why-questions">
@@ -1228,9 +1192,9 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents
     <!-- Mission at dawn -->
     <section class="why-mission" data-why-observe aria-labelledby="mission-title">
       <div class="why-mission__stars" aria-hidden="true"></div>
-      <div class="why-rays" aria-hidden="true"></div>
       <div class="why-sun" aria-hidden="true"></div>
       <div class="why-horizon" aria-hidden="true"></div>
+      <div class="why-flare" aria-hidden="true"></div>
       <div class="shell" data-why-reveal>
         <p class="why-kicker">Our mission</p>
         <h2 class="why-mission__display" id="mission-title">
