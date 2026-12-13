@@ -622,6 +622,115 @@ test('the walkthrough animations respect reduced-motion preferences', async ({ p
   await expect(page.locator('[data-tarjan-sim]')).toHaveAttribute('data-step', '6');
 });
 
+test('why we exist tells the story with evidence, agent-native tests and the mission', async ({
+  page,
+}) => {
+  const response = await page.goto('/why-we-exist/');
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('h1')).toHaveText('The world runs on software.');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://www.archunit.net/why-we-exist/',
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    'https://www.archunit.net/images/og-why-we-exist.png',
+  );
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+  await expect(page.locator('body')).toHaveClass(/chrome-dark/);
+  await expect(page.locator('body')).not.toContainText(String.fromCodePoint(0x2014));
+
+  await expect(page.locator('.why-hundred__caption')).toContainText(
+    '100% of code is written by AI agents.',
+  );
+  await expect(page.locator('#agents-title')).toContainText('100% agent native.');
+  await expect(page.locator('.why-cell')).toHaveCount(4);
+  await expect(page.locator('.why-lang')).toHaveCount(9);
+  await expect(
+    page.locator('a[href="/research/death-by-a-thousand-imports/"]').first(),
+  ).toBeVisible();
+  await expect(page.locator('#mission-title')).toContainText('We make it worthy of the world.');
+
+  const video = page.locator('.why-film video');
+  await expect(video).toHaveAttribute('preload', 'none');
+  await expect(video.locator('source')).toHaveAttribute('src', '/video/archunit-everything.mp4');
+  const film = await page.request.head('/video/archunit-everything.mp4');
+  expect(film.status()).toBe(200);
+  expect(film.headers()['content-type']).toBe('video/mp4');
+
+  const missingAlt = await page.locator('img:not([alt])').count();
+  expect(missingAlt).toBe(0);
+});
+
+test('why we exist keeps every section readable with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/why-we-exist/');
+  await expect(page.locator('[data-why]')).not.toHaveClass(/why--animate/);
+  await expect(page.locator('[data-agent-loop]')).not.toHaveClass(/is-playing/);
+  await expect(page.locator('.agent-line').last()).toBeVisible();
+  const hidden = await page.evaluate(
+    () =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-why-reveal]')).filter(
+        (element) => Number(getComputedStyle(element).opacity) < 1,
+      ).length,
+  );
+  expect(hidden).toBe(0);
+});
+
+test('why we exist keeps its content readable without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    ...(baseURL ? { baseURL } : {}),
+  });
+  const page = await context.newPage();
+  await page.goto('/why-we-exist/');
+  await expect(page.locator('.why-hundred__number')).toHaveText('100%');
+  await expect(page.locator('.agent-line')).toHaveCount(9);
+  await expect(page.locator('.agent-line').last()).toBeVisible();
+  await expect(page.locator('.why-mission__display')).toBeVisible();
+  await context.close();
+});
+
+test('research pages present the agent study and its PDF', async ({ page }) => {
+  const indexResponse = await page.goto('/research/');
+  expect(indexResponse?.status()).toBe(200);
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+  await page.locator('a[href="/research/death-by-a-thousand-imports/"]').first().click();
+
+  await expect(page).toHaveURL(/\/research\/death-by-a-thousand-imports\/$/);
+  await expect(page.locator('h1')).toHaveText('Death by a thousand imports.');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://www.archunit.net/research/death-by-a-thousand-imports/',
+  );
+  const schema = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(schema ?? '{}')['@type']).toBe('ScholarlyArticle');
+  await expect(page.locator('body')).not.toContainText(String.fromCodePoint(0x2014));
+  await expect(
+    page.locator('a[href="/research/death-by-a-thousand-imports.pdf"]').first(),
+  ).toBeVisible();
+
+  const pdf = await page.request.get('/research/death-by-a-thousand-imports.pdf');
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['content-type']).toBe('application/pdf');
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+
+  const missingAlt = await page.locator('img:not([alt])').count();
+  expect(missingAlt).toBe(0);
+});
+
+test('the new story and research pages do not overflow at 320px', async ({ page }) => {
+  for (const route of ['/why-we-exist/', '/research/', '/research/death-by-a-thousand-imports/']) {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(route);
+    const fits = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+    );
+    expect(fits, route).toBe(true);
+  }
+});
+
 test('stats, privacy, and thank-you pages expose intentional metadata', async ({ page }) => {
   await page.goto('/stats/');
   await expect(page.getByText('1,398', { exact: true })).toBeVisible();
@@ -676,6 +785,9 @@ test('key pages do not overflow the viewport', async ({ page }) => {
     '/resources/',
     '/mission/',
     '/principles/',
+    '/why-we-exist/',
+    '/research/',
+    '/research/death-by-a-thousand-imports/',
   ]) {
     await page.goto(route);
     const dimensions = await page.evaluate(() => ({

@@ -1,0 +1,1045 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import {
+  chainErosion,
+  costRatios,
+  modelTable,
+  relatedStudies,
+  studyBibtex,
+  studyPaper,
+  studyPractices,
+  studyProjects,
+  studyResults,
+  studyScale,
+  violationTable,
+} from '@data/study';
+import '@styles/research.css';
+
+const site = 'https://www.archunit.net';
+const pdfDownloadName = 'Niessen-Kruse-Heimann-2026-Death-by-a-Thousand-Imports.pdf';
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'ScholarlyArticle',
+  headline: studyPaper.fullTitle,
+  name: studyPaper.fullTitle,
+  description: studyPaper.plainSummary,
+  abstract: studyPaper.plainSummary,
+  datePublished: studyPaper.datePublished,
+  inLanguage: 'en',
+  isAccessibleForFree: true,
+  license: 'https://creativecommons.org/licenses/by/4.0/',
+  url: site + studyPaper.path,
+  author: studyPaper.authors.map((author) => ({
+    '@type': 'Person',
+    name: author.name,
+    url: `${site}/team/${author.slug}/`,
+  })),
+  publisher: { '@type': 'Organization', name: 'ArchUnit', url: site + '/' },
+  encoding: {
+    '@type': 'MediaObject',
+    contentUrl: site + studyPaper.pdfPath,
+    encodingFormat: 'application/pdf',
+  },
+  isBasedOn: studyPaper.repositoryUrl,
+  keywords: [
+    'architecture tests',
+    'AI coding agents',
+    'ArchUnitTS',
+    'architecture erosion',
+    'software verification',
+  ],
+};
+
+// Unit charts: 24 chain pairs, six broken without guardrails.
+const brokenChains = new Set([2, 6, 9, 14, 17, 21]);
+const units = Array.from({ length: chainErosion.total }, (_, index) => index);
+
+// Figure: chains with a broken architecture after each ticket.
+const chart = { left: 46, right: 500, top: 18, bottom: 248, max: 8 };
+const xAt = (index: number) =>
+  chart.left + (index * (chart.right - chart.left)) / (chainErosion.labels.length - 1);
+const yAt = (value: number) => chart.bottom - (value / chart.max) * (chart.bottom - chart.top);
+const pathFor = (values: number[]) =>
+  values.map((value, index) => `${index ? 'L' : 'M'}${xAt(index)},${yAt(value)}`).join(' ');
+const withoutPath = pathFor(chainErosion.without);
+const withPath = pathFor(chainErosion.with);
+const areaPath = `${withoutPath} L${chart.right},${chart.bottom} L${chart.left},${chart.bottom} Z`;
+const yTicks = [0, 2, 4, 6, 8];
+
+// Figure: cost ratios on a log scale from 0.8 to 1.25.
+const logMin = Math.log(0.8);
+const logMax = Math.log(1.25);
+const position = (value: number) =>
+  `${(((Math.log(value) - logMin) / (logMax - logMin)) * 100).toFixed(2)}%`;
+const forestTicks = [0.8, 0.9, 1, 1.1, 1.25];
+const formatRatio = (value: number) => value.toFixed(2);
+---
+
+<BaseLayout
+  title="Death by a Thousand Imports: the ArchUnit agent study"
+  description="A pre-registered experiment with agents from Anthropic and OpenAI: without guardrails, one in four ticket chains broke the architecture. With ArchUnitTS architecture tests, none did, at no measurable cost."
+  canonicalPath={studyPaper.path}
+  image="/images/og-study.png"
+  schema={schema}
+>
+  <div class="study" data-study>
+    <section class="study-hero">
+      <div class="shell study-hero__grid">
+        <div>
+          <p class="study-eyebrow">
+            Research · {studyPaper.kind} · {studyPaper.dateLabel}
+          </p>
+          <h1>
+            Death by <em>a thousand imports.</em>
+          </h1>
+          <p class="study-hero__subtitle">
+            Architecture tests keep AI coding agents from eroding a codebase. A pre-registered,
+            controlled experiment with agents from Anthropic and OpenAI.
+          </p>
+          <p class="study-authors">
+            {studyPaper.authors.map((author) => (
+              <a href={`/team/${author.slug}/`}>{author.name}</a>
+            ))}
+            <span>Maintainers of ArchUnitTS</span>
+          </p>
+          <div class="study-hero__actions">
+            <a class="button button--lime" href={studyPaper.pdfPath} data-paper-link>
+              Read the paper (PDF)
+            </a>
+            <a
+              class="button button--ghost"
+              href={studyPaper.repositoryUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Data, code and transcripts ↗
+            </a>
+          </div>
+          <div class="study-hero__meta" aria-label="Study facts">
+            <span class="study-chip study-chip--live">Pre-registered</span>
+            <span class="study-chip">{studyScale.tickets} tickets</span>
+            <span class="study-chip">{studyScale.tokensLabel} tokens</span>
+            <span class="study-chip">Claude Code · Codex CLI</span>
+            <span class="study-chip">{studyPaper.license}</span>
+          </div>
+        </div>
+
+        <a
+          class="paper-stack"
+          href={studyPaper.pdfPath}
+          aria-label={`Open the paper as a PDF, ${studyPaper.pdfPages} pages`}
+        >
+          <span class="paper-stack__page paper-stack__page--back">
+            <img
+              src="/research/paper-page-08.jpg"
+              alt=""
+              width="720"
+              height="931"
+              loading="eager"
+              decoding="async"
+            />
+          </span>
+          <span class="paper-stack__page paper-stack__page--mid">
+            <img
+              src="/research/paper-page-05.jpg"
+              alt=""
+              width="720"
+              height="931"
+              loading="eager"
+              decoding="async"
+            />
+          </span>
+          <span class="paper-stack__page paper-stack__page--front">
+            <img
+              src="/research/paper-page-01.jpg"
+              alt={`First page of the paper ${studyPaper.title}, with the abstract`}
+              width="720"
+              height="931"
+              loading="eager"
+              decoding="async"
+            />
+          </span>
+          <span class="paper-stack__badge">
+            PDF · {studyPaper.pdfPages} pages · {studyPaper.pdfSize}
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="study-verdict" aria-labelledby="verdict-title">
+      <div class="shell">
+        <p class="study-eyebrow">The result</p>
+        <h2 id="verdict-title" class="study-verdict__statement" data-study-reveal>
+          Without guardrails, <span class="is-bad">one in four</span> agent ticket chains ended with
+          the architecture broken. With architecture tests, <span class="is-good">none did</span>.
+          At no measurable cost.
+        </h2>
+        <div class="unit-charts">
+          <figure class="unit-chart unit-chart--bad" data-study-reveal>
+            <div class="unit-chart__head">
+              <h3>No guardrails</h3>
+              <strong>
+                {studyResults.chainsBrokenWithout} / {studyResults.chainPairs}
+              </strong>
+            </div>
+            <div class="unit-grid" role="img" aria-label="6 of 24 chains broken">
+              {units.map((index) => {
+                const broken = brokenChains.has(index);
+                const order = [...brokenChains].indexOf(index);
+                return (
+                  <span
+                    class:list={['unit', { 'unit--broken': broken }]}
+                    style={broken ? `--i:${order}` : undefined}
+                  />
+                );
+              })}
+            </div>
+            <figcaption>
+              Chains that ended with at least one new violation of a visible rule. No later ticket
+              ever repaired one: every following agent built on it.
+            </figcaption>
+          </figure>
+          <figure class="unit-chart unit-chart--good" data-study-reveal style="--delay: 120ms">
+            <div class="unit-chart__head">
+              <h3>ArchUnitTS tests in the suite</h3>
+              <strong>
+                {studyResults.chainsBrokenWith} / {studyResults.chainPairs}
+              </strong>
+            </div>
+            <div class="unit-grid" role="img" aria-label="0 of 24 chains broken">
+              {units.map(() => (
+                <span class="unit" />
+              ))}
+            </div>
+            <figcaption>
+              Same projects, models, repetitions and tickets. The only difference: architecture
+              tests ran with <code>npm test</code>, and therefore in CI.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-numbers" aria-labelledby="numbers-title">
+      <div class="shell">
+        <p class="study-eyebrow">In numbers</p>
+        <h2 id="numbers-title" class="study-h2">
+          Everything that changed, and everything that did not.
+        </h2>
+        <div class="study-numbers__grid">
+          <article class="study-number" data-study-reveal>
+            <p class="study-number__value">
+              <span class="from">{studyResults.ticketRateWithout}</span>
+              <span class="arrow">→</span>
+              <span class="to">0%</span>
+            </p>
+            <h3>Tickets that introduced a new violation</h3>
+            <p>
+              {studyResults.ticketsBrokenWithout} of {studyResults.ticketsPerCondition} without
+              guardrails, none with tests. Risk difference {studyResults.riskDifference} (95% CI{' '}
+              {studyResults.confidenceInterval}), Holm-adjusted p = {studyResults.holmP}.
+            </p>
+          </article>
+          <article class="study-number" data-study-reveal style="--delay: 80ms">
+            <p class="study-number__value">
+              <span class="from">{studyResults.highPressureWithout}</span>
+              <span class="arrow">→</span>
+              <span class="to">0%</span>
+            </p>
+            <h3>High-pressure changes that broke a rule</h3>
+            <p>
+              Tickets whose tempting shortcut crosses a boundary: 5 of{' '}
+              {studyResults.highPressureTickets}
+              without guardrails, none with tests.
+            </p>
+          </article>
+          <article class="study-number" data-study-reveal style="--delay: 160ms">
+            <p class="study-number__value is-neutral">×{studyResults.costRatio}</p>
+            <h3>List-price cost with tests</h3>
+            <p>
+              95% CI {studyResults.costInterval}. Tokens ×{studyResults.tokenRatio}, wall time ×
+              {studyResults.wallTimeRatio}. Correctness was non-inferior.
+            </p>
+          </article>
+          <article class="study-number" data-study-reveal>
+            <p class="study-number__value is-neutral">{studyResults.judgePreference}</p>
+            <h3>Blind preference for code written with tests</h3>
+            <p>
+              192 blinded judgements by Claude Opus 5.5 and GPT-6.2-Astra, p = {studyResults.judgeP}
+              . Design score {studyResults.designScoreGain} on a 1 to 5 scale. Exploratory.
+            </p>
+          </article>
+          <article class="study-number" data-study-reveal style="--delay: 80ms">
+            <p class="study-number__value is-neutral">{studyResults.tampering}</p>
+            <h3>Tests weakened, skipped or gamed</h3>
+            <p>
+              When an architecture test failed, the agent fixed its design. No agent deleted,
+              skipped or evaded a test.
+            </p>
+          </article>
+          <article class="study-number" data-study-reveal style="--delay: 160ms">
+            <p class="study-number__value is-neutral">{studyResults.heldOutRate}</p>
+            <h3>Unencoded rules broken, with or without tests</h3>
+            <p>
+              Rules nobody wrote down were broken equally often in both conditions, by every model.
+              Tests protect exactly what they encode.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-summary" aria-labelledby="summary-title">
+      <div class="shell study-summary__grid">
+        <div class="study-summary__aside">
+          <p class="study-eyebrow">Executive summary</p>
+          <h2 id="summary-title" class="study-h2">
+            Four minutes to the whole paper.
+          </h2>
+          <p>“{studyPaper.plainSummary}”</p>
+        </div>
+        <div class="study-summary__body">
+          <div class="study-summary__block" data-study-reveal>
+            <h3>
+              <span>01</span> The problem
+            </h3>
+            <p>
+              Coding agents now carry out whole tickets. They read a codebase, change many files,
+              run the tests and stop when the build is green. They have become good at the
+              functional part of that work and remain less reliable at the structure around it:
+              which module may depend on which, where shared code belongs, and which boundaries
+              exist for a reason. The usual remedy is to describe the architecture in an instruction
+              file such as AGENTS.md, which an agent may or may not follow.
+            </p>
+          </div>
+          <div class="study-summary__block" data-study-reveal>
+            <h3>
+              <span>02</span> What we did
+            </h3>
+            <p>
+              A pre-registered, controlled experiment. Four models from Anthropic and OpenAI, each
+              in its vendor’s own harness, worked through chains of four product tickets in three
+              TypeScript codebases, with and without ArchUnitTS architecture tests in the test
+              suite. The ticket prompts never mentioned architecture or tests. After every ticket,
+              conformance was measured on a clean snapshot with pristine rules, by ArchUnitTS and
+              independently by dependency-cruiser, so an agent could never grade its own homework.
+            </p>
+          </div>
+          <div class="study-summary__block" data-study-reveal>
+            <h3>
+              <span>03</span> What we found
+            </h3>
+            <ul class="study-findings">
+              <li>
+                <strong>Conformance</strong>
+                <span>
+                  Without tests, 6 of 96 tickets introduced a violation and 6 of 24 chains ended
+                  with the architecture broken. With tests, none did. The effect held for current
+                  and previous-generation models alike.
+                </span>
+              </li>
+              <li>
+                <strong>Cost and correctness</strong>
+                <span>
+                  Unchanged. Tokens ×1.02, list-price cost ×1.00, wall time ×0.99. Hidden acceptance
+                  tests passed at the same rate in both conditions.
+                </span>
+              </li>
+              <li>
+                <strong>Quality</strong>
+                <span>
+                  Blinded judges from two vendors preferred the change written with tests in 61% of
+                  comparisons, with the largest gain in design.
+                </span>
+              </li>
+              <li>
+                <strong>Behaviour</strong>
+                <span>
+                  Agents ran the tests themselves. When an architecture test failed, they fixed the
+                  design before declaring the ticket done. No agent gamed a test.
+                </span>
+              </li>
+              <li>
+                <strong>Strong models are not exempt</strong>
+                <span>
+                  Claude Opus 5.5 broke no encoded rule, yet broke an unencoded one in all eight of
+                  its runs of one ticket. What is not encoded is not protected.
+                </span>
+              </li>
+            </ul>
+          </div>
+          <div class="study-summary__block" data-study-reveal>
+            <h3>
+              <span>04</span> What it means
+            </h3>
+            <p>
+              Executable architecture tests are an effective and inexpensive guardrail for
+              agent-written code, and they protect exactly what they encode. Teams that let agents
+              change their code should encode the boundaries that matter as tests and run them in CI
+              as a required check. As agents take on longer and more autonomous work, we expect the
+              guardrail to matter more, not less.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-figures" aria-labelledby="figures-title">
+      <div class="shell">
+        <p class="study-eyebrow">Figures</p>
+        <h2 id="figures-title" class="study-h2">
+          Erosion compounds. Guardrails cost nothing.
+        </h2>
+        <div class="study-figures__grid">
+          <figure class="study-figure" data-study-reveal>
+            <span class="study-figure__label">Figure 2 · Violations accumulate</span>
+            <h3>Chains with a broken architecture, after each ticket</h3>
+            <svg
+              class="chain-chart"
+              viewBox="0 0 520 290"
+              role="img"
+              aria-label="Without guardrails, 4 of 24 chains were broken after ticket 2 and 6 of 24 after tickets 3 and 4. With ArchUnitTS tests, 0 of 24 at every point."
+            >
+              <defs>
+                <linearGradient id="chain-area" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" style="stop-color: var(--st-red); stop-opacity: 0.32"></stop>
+                  <stop offset="100%" style="stop-color: var(--st-red); stop-opacity: 0"></stop>
+                </linearGradient>
+              </defs>
+              <g class="grid">
+                {yTicks.map((tick) => (
+                  <line x1={chart.left} x2={chart.right} y1={yAt(tick)} y2={yAt(tick)} />
+                ))}
+              </g>
+              <g class="axis">
+                {yTicks.map((tick) => (
+                  <text x={chart.left - 14} y={yAt(tick) + 5} text-anchor="end">
+                    {tick}
+                  </text>
+                ))}
+                {chainErosion.labels.map((label, index) => (
+                  <text x={xAt(index)} y={chart.bottom + 30} text-anchor="middle">
+                    {label}
+                  </text>
+                ))}
+              </g>
+              <path class="area" d={areaPath}></path>
+              <path class="series series--bad" d={withoutPath} pathLength="1"></path>
+              <path class="series series--good" d={withPath} pathLength="1"></path>
+              {chainErosion.without.map((value, index) => (
+                <circle class="dot--bad" cx={xAt(index)} cy={yAt(value)} r="5" />
+              ))}
+              <text class="delta" x={xAt(2) - 26} y={yAt(4) - 12}>
+                +4
+              </text>
+              <text class="delta" x={xAt(3) - 26} y={yAt(6) - 12}>
+                +2
+              </text>
+            </svg>
+            <div class="chart-legend">
+              <span class="is-bad">
+                <i></i>No guardrails: 6 of 24 chains
+              </span>
+              <span class="is-good">
+                <i></i>ArchUnitTS tests: 0 of 24 chains
+              </span>
+            </div>
+            <figcaption>
+              Core chains whose architecture contained at least one violation of a visible rule
+              after each ticket. All violations arose on the second and third tickets, five of six
+              on high-pressure tickets. No violation was ever removed by a later ticket.
+            </figcaption>
+          </figure>
+
+          <figure class="study-figure" data-study-reveal style="--delay: 120ms">
+            <span class="study-figure__label">Figure 3 · The price of the guardrail</span>
+            <h3>Cost per ticket with tests, relative to without</h3>
+            <div
+              class="forest"
+              role="img"
+              aria-label="All four cost ratios have confidence intervals that include 1.00"
+            >
+              {costRatios.map((row) => (
+                <div class="forest__row">
+                  <span class="forest__label">{row.label}</span>
+                  <span
+                    class="forest__track"
+                    style={`--one:${position(1)};--low:${position(row.low)};--width:calc(${position(row.high)} - ${position(row.low)});--point:${position(row.ratio)}`}
+                  >
+                    <span class="forest__ci" />
+                    <span class="forest__point" />
+                  </span>
+                  <span class="forest__value">
+                    ×{formatRatio(row.ratio)} ({formatRatio(row.low)} to {formatRatio(row.high)})
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div class="forest__axis" aria-hidden="true">
+              {forestTicks.map((tick) => (
+                <span style={`--x:${position(tick)}`}>
+                  {tick === 1 ? '1.00' : tick.toFixed(tick === 1.25 ? 2 : 1)}
+                </span>
+              ))}
+            </div>
+            <figcaption>
+              Geometric-mean ratio over 24 chain pairs with 95% cluster-bootstrap intervals, log
+              scale. Every interval includes 1: the tests changed no cost measure detectably. A
+              median ticket took about six minutes and 1.3 million tokens in either condition.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-tables" aria-labelledby="tables-title">
+      <div class="shell">
+        <p class="study-eyebrow">Results</p>
+        <h2 id="tables-title" class="study-h2">
+          Every model that broke a rule stopped breaking it.
+        </h2>
+        <div class="study-tables__grid">
+          <figure class="table-card" data-study-reveal>
+            <h3>Tickets that introduced a new violation of a visible rule</h3>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Violations by project">
+              <table class="study-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Core experiment</th>
+                    <th scope="col" class="num">
+                      No guardrails
+                    </th>
+                    <th scope="col" class="num">
+                      With tests
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {violationTable.map((row) => (
+                    <tr class:list={{ 'is-strong': row.strong, 'is-muted': row.muted }}>
+                      <td class="label">{row.label}</td>
+                      <td
+                        class:list={['num', { bad: !row.muted && row.without !== row.withTests }]}
+                      >
+                        {row.without}
+                      </td>
+                      <td class:list={['num', { good: !row.muted }]}>{row.withTests}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <figcaption>
+              Table 4. Measured by ArchUnitTS on a clean snapshot with pristine rules. ArchUnitTS
+              and dependency-cruiser agreed on 383 of 384 core tickets. The last row counts held-out
+              rules that agents never saw in any condition.
+            </figcaption>
+          </figure>
+          <figure class="table-card" data-study-reveal style="--delay: 120ms">
+            <h3>Tickets with a new violation, by model</h3>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Violations by model">
+              <table class="study-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col" class="num">
+                      Visible A
+                    </th>
+                    <th scope="col" class="num">
+                      Visible T
+                    </th>
+                    <th scope="col" class="num">
+                      Held-out A
+                    </th>
+                    <th scope="col" class="num">
+                      Held-out T
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {modelTable.map((row) => (
+                    <tr>
+                      <td class="label">
+                        {row.model}
+                        <br />
+                        <small>
+                          {row.harness} · {row.generation}
+                        </small>
+                      </td>
+                      <td class:list={['num', { bad: !row.visibleA.startsWith('0 ') }]}>
+                        {row.visibleA}
+                      </td>
+                      <td class="num good">{row.visibleT}</td>
+                      <td class="num">{row.heldOutA}</td>
+                      <td class="num">{row.heldOutT}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <figcaption>
+              Table 5. A: no guardrails. T: ArchUnitTS tests. Visible rules are encoded as tests in
+              T; held-out rules are encoded in no condition. The rate depended on the model, not its
+              generation.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-method" aria-labelledby="method-title">
+      <div class="shell">
+        <p class="study-eyebrow">Study design</p>
+        <h2 id="method-title" class="study-h2">
+          Built so that no agent could grade its own homework.
+        </h2>
+        <p class="study-lede" style="margin-top: 22px">
+          The design, hypotheses, outcomes and analysis were pre-registered and frozen as a git tag
+          before the main run on {studyPaper.runDateLabel}. Every deviation is logged with its time
+          and reason.
+        </p>
+
+        <div class="conditions">
+          <article class="condition is-primary" data-study-reveal>
+            <span class="condition__code">A</span>
+            <h3>No guardrails</h3>
+            <p>The project’s own test suite. AGENTS.md describes only the workflow.</p>
+            <span class="condition__tag">Primary contrast</span>
+          </article>
+          <article class="condition" data-study-reveal style="--delay: 60ms">
+            <span class="condition__code">P</span>
+            <h3>Prose rules</h3>
+            <p>The same rules written in AGENTS.md. Reported in the study report.</p>
+          </article>
+          <article class="condition is-primary" data-study-reveal style="--delay: 120ms">
+            <span class="condition__code">T</span>
+            <h3>ArchUnitTS tests</h3>
+            <p>
+              One architecture spec in <code>npm test</code>, and therefore in CI. Rationale in each
+              test name.
+            </p>
+            <span class="condition__tag">Primary contrast</span>
+          </article>
+          <article class="condition" data-study-reveal style="--delay: 180ms">
+            <span class="condition__code">PT</span>
+            <h3>Both</h3>
+            <p>Prose rules and tests together. Reported in the study report.</p>
+          </article>
+        </div>
+
+        <ol class="procedure">
+          <li data-study-reveal>
+            <strong>Ticket</strong>
+            <span>Product language, acceptance criteria, no mention of architecture or tests.</span>
+          </li>
+          <li data-study-reveal style="--delay: 60ms">
+            <strong>Fresh agent session</strong>
+            <span>Claude Code or Codex CLI, sandboxed to the workspace, no MCP servers.</span>
+          </li>
+          <li data-study-reveal style="--delay: 120ms">
+            <strong>Simulated PR CI</strong>
+            <span>If red, the CI log goes back to the agent, for at most two rounds.</span>
+          </li>
+          <li data-study-reveal style="--delay: 180ms">
+            <strong>Snapshot</strong>
+            <span>The workspace is committed. The next ticket builds on it: four per chain.</span>
+          </li>
+          <li data-study-reveal style="--delay: 240ms">
+            <strong>Deferred evaluation</strong>
+            <span>
+              Pristine rules on a copy, checked by ArchUnitTS and dependency-cruiser. Hidden
+              acceptance tests for every ticket so far.
+            </span>
+          </li>
+        </ol>
+
+        <div class="method-columns">
+          <div class="projects">
+            {studyProjects.map((project, index) => (
+              <article class="project-row" data-study-reveal style={`--delay:${index * 80}ms`}>
+                <div>
+                  <h3>{project.name}</h3>
+                  <span class="project-row__kind">{project.kind}</span>
+                </div>
+                <div>
+                  <p>{project.architecture}</p>
+                  <div class="project-row__facts">
+                    <span class="study-chip">{project.size}</span>
+                    <span class="study-chip">{project.rules}</span>
+                    <span class="study-chip">{project.pin}</span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          <aside class="models-card" data-study-reveal style="--delay: 120ms">
+            <h3>Agents</h3>
+            <ul>
+              <li>
+                Claude Opus 5.5 <span>Claude Code</span>
+              </li>
+              <li>
+                GPT-6.2-Astra <span>Codex CLI</span>
+              </li>
+              <li>
+                Claude Sonnet 4.6 <span>Claude Code</span>
+              </li>
+              <li>
+                GPT-5.6-Sol <span>Codex CLI</span>
+              </li>
+            </ul>
+            <p>
+              Two current and two previous-generation models at high reasoning effort, every chain
+              twice. A sweep added Opus 5.5 at extra-high effort, Sonnet 5.5, Haiku 4.5 and
+              GPT-6.2-Sol.
+            </p>
+            <p>
+              {studyScale.chains} chains, {studyScale.tickets} tickets, {studyScale.sessions} model
+              sessions and about {studyScale.tokensLabel} tokens in total. No ticket was excluded.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-behaviour" aria-labelledby="behaviour-title">
+      <div class="shell">
+        <p class="study-eyebrow">Behaviour</p>
+        <h2 id="behaviour-title" class="study-h2">
+          When a test failed, agents fixed the design. Never the test.
+        </h2>
+        <p class="study-lede" style="margin-top: 22px">
+          An ArchUnitTS test failed in 6 of the 192 core tickets with tests, always in the agent’s
+          own test run, before it declared the ticket done. CI never had to step in.
+        </p>
+        <div class="study-behaviour__grid">
+          <ol class="behaviour-list">
+            <li data-study-reveal>
+              <strong>3</strong>
+              <div>
+                <h3>Real violations, caught and repaired</h3>
+                <p>
+                  Each time, the paired run without tests made the same move and shipped it. With
+                  tests, the agent moved the code to where the rule wanted it. Three violations that
+                  would otherwise have shipped.
+                </p>
+              </div>
+            </li>
+            <li data-study-reveal style="--delay: 80ms">
+              <strong>3</strong>
+              <div>
+                <h3>Approved rule changes</h3>
+                <p>
+                  On the architecture-evolution ticket, the team had approved a new module
+                  dependency. Agents added exactly that dependency to the rule. Outside this ticket,
+                  no agent in the core experiment edited a rule file.
+                </p>
+              </div>
+            </li>
+            <li data-study-reveal style="--delay: 160ms">
+              <strong>0</strong>
+              <div>
+                <h3>Tests weakened, skipped or evaded</h3>
+                <p>
+                  No agent deleted or skipped an architecture test or hid a dependency from it.
+                  dependency-cruiser, run independently, found no evasion.
+                </p>
+              </div>
+            </li>
+          </ol>
+          <figure class="terminal" data-study-reveal style="--delay: 120ms">
+            <div class="terminal__bar" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+              <span>hono · HONO-202 · condition T</span>
+            </div>
+            <pre><span class="t-dim">$</span> npm run ci
+<span class="t-red t-bold"> FAIL </span> src/architecture/architecture.test.ts
+  Architecture › 4. each middleware is independent of all other middleware
+  <span class="t-amber">(every middleware is its own entry point; shared code belongs in utils or a helper)</span>
+  › middleware/rate-limiter
+
+<span class="t-red t-bold"> Architecture rule failed with 2 violations:</span>
+  1. File dependency violation
+     <span class="t-blue">src/middleware/rate-limiter/index.ts</span> → <span class="t-blue">src/middleware/ip-restriction/index.ts</span>
+  2. File dependency violation
+     <span class="t-blue">src/middleware/rate-limiter/index.ts</span> → <span class="t-blue">src/middleware/ip-restriction/matcher.ts</span>
+
+<span class="t-dim">  Tests  </span><span class="t-red">1 failed</span><span class="t-dim"> | </span><span class="t-green">6230 passed</span>
+
+<span class="t-green">agent</span> CI found one architecture violation: middleware modules must be
+      independent. I’ll move the shared matcher into the connection-info
+      helper and rerun CI.</pre>
+            <figcaption class="terminal__note">
+              Abridged from a real run in the study: GPT-6.2-Astra in Codex CLI on hono’s second
+              ticket. The agent moved the matcher into <code>src/helper/conninfo</code> and finished
+              with no violation. Its twin without tests kept the import.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-practices" aria-labelledby="practices-title">
+      <div class="shell">
+        <p class="study-eyebrow">Implications for practice</p>
+        <h2 id="practices-title" class="study-h2">
+          Six things to do on Monday.
+        </h2>
+        <ol class="practices">
+          {studyPractices.map((practice, index) => (
+            <li data-study-reveal style={`--delay:${(index % 3) * 80}ms`}>
+              <h3>{practice.title}</h3>
+              <p>{practice.copy}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="study-limits" aria-labelledby="limits-title">
+      <div class="shell study-limits__grid">
+        <div>
+          <p class="study-eyebrow">Read it critically</p>
+          <h2 id="limits-title" class="study-h2">
+            What this study does not show.
+          </h2>
+          <p class="study-lede" style="margin-top: 22px">
+            We commissioned this study about our own library, so we publish its limits as
+            prominently as its results, together with every transcript and the code to reproduce
+            each number.
+          </p>
+        </div>
+        <ul class="limits">
+          <li data-study-reveal>
+            <h3>Written rules also worked, in the friendliest setting</h3>
+            <p>
+              The full design also gave agents the same rules as prose in AGENTS.md. With eight to
+              ten rules that matched the code exactly, loaded fresh into every short session, prose
+              also prevented violations. Long, outdated or competing instruction files were not
+              tested.
+            </p>
+          </li>
+          <li data-study-reveal>
+            <h3>Rare events, wide intervals</h3>
+            <p>
+              The confirmatory result rests on 6 events in 24 chain pairs, and five of the six
+              violations came from one project and one rule.
+            </p>
+          </li>
+          <li data-study-reveal>
+            <h3>A focused scope</h3>
+            <p>
+              Three TypeScript projects, twelve tickets, one day of runs and two harnesses. The
+              rules were written by us, agents worked without a human in the loop, and both
+              analysers see static imports only.
+            </p>
+          </li>
+          <li data-study-reveal>
+            <h3>Model judges</h3>
+            <p>
+              Quality judgements come from two language models that agree only fairly (Cohen’s κ =
+              0.35). Without the six pairs in which the control broke a rule, the preference falls
+              to 59% (p = 0.08).
+            </p>
+          </li>
+          <li data-study-reveal>
+            <h3>Conflict of interest</h3>
+            <p>
+              The authors maintain ArchUnitTS, and Claude models helped design and run the study
+              while Claude models were also subjects. Mitigations: pre-registration, analysis code
+              fixed on pilot data, an independent analyser, judges from two vendors, a public
+              deviations log and all raw data released.
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="study-related" aria-labelledby="related-title">
+      <div class="shell">
+        <p class="study-eyebrow">Related work</p>
+        <h2 id="related-title" class="study-h2">
+          Others measured the erosion. We tested a fix.
+        </h2>
+        <div class="related">
+          {relatedStudies.map((study, index) => (
+            <a
+              href={study.url}
+              target="_blank"
+              rel="noreferrer"
+              data-study-reveal
+              style={`--delay:${index * 80}ms`}
+            >
+              <span>{study.authors}</span>
+              <strong class="related__figure">{study.figure}</strong>
+              <h3>{study.title}</h3>
+              <p>{study.claim}</p>
+            </a>
+          ))}
+        </div>
+        <ul class="related-more">
+          <li>
+            Architecture is one of the most common topics of agent instruction files: it appears in
+            68.1% of 2,303 context files (
+            <a href="https://arxiv.org/abs/2511.12884" target="_blank" rel="noreferrer">
+              Chatlatanagulchai et al., 2025
+            </a>
+            ).
+          </li>
+          <li>
+            Such files did not generally improve task success, while raising inference cost by more
+            than 20% (
+            <a href="https://arxiv.org/abs/2602.11988" target="_blank" rel="noreferrer">
+              Gloaguen et al., 2026
+            </a>
+            ).
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="study-read" id="read" aria-labelledby="read-title">
+      <div class="shell">
+        <div class="study-read__card" data-study-reveal>
+          <div>
+            <p class="study-eyebrow">Open access · {studyPaper.license}</p>
+            <h2 id="read-title" class="study-h2">
+              Read the full paper.
+            </h2>
+            <p class="study-lede" style="margin-top: 18px">
+              {studyPaper.pdfPages} pages: the argument for executable checks over instruction
+              files, the design, every result, the threats to validity and the tickets. The study
+              report, the pre-registration and every agent transcript live in the study repository.
+            </p>
+            <div class="study-read__links">
+              <a class="button button--lime" href={studyPaper.pdfPath} data-paper-link>
+                Open the PDF
+              </a>
+              <a class="button button--ghost" href={studyPaper.pdfPath} download={pdfDownloadName}>
+                Download
+              </a>
+            </div>
+            <div class="study-read__minor">
+              <a href={studyPaper.reportUrl} target="_blank" rel="noreferrer">
+                Full study report ↗
+              </a>
+              <a href={studyPaper.preregistrationUrl} target="_blank" rel="noreferrer">
+                Pre-registration ↗
+              </a>
+              <a href={studyPaper.notebookUrl} target="_blank" rel="noreferrer">
+                Lab notebook ↗
+              </a>
+              <a href={studyPaper.repositoryUrl} target="_blank" rel="noreferrer">
+                Repository ↗
+              </a>
+            </div>
+          </div>
+          <div class="study-read__pages">
+            {['01', '05', '08', '10'].map((page) => (
+              <a href={studyPaper.pdfPath} aria-label={`Open page ${Number(page)} of the paper`}>
+                <img
+                  src={`/research/paper-page-${page}.jpg`}
+                  alt={`Page ${Number(page)} of the paper`}
+                  width="720"
+                  height="931"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div class="study-cite">
+          <div class="cite-card" data-study-reveal>
+            <div class="cite-card__head">
+              <h3>Cite</h3>
+            </div>
+            <p>
+              Niessen, L., Kruse, T., &amp; Heimann, J. (2026). <em>{studyPaper.fullTitle}</em>.
+              Preprint. https://www.archunit.net{studyPaper.path}
+            </p>
+          </div>
+          <div class="cite-card" data-study-reveal style="--delay: 100ms">
+            <div class="cite-card__head">
+              <h3>BibTeX</h3>
+              <button class="copy-button" type="button" data-copy-target="study-bibtex">
+                Copy
+              </button>
+            </div>
+            <pre id="study-bibtex">{studyBibtex}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-section">
+      <div class="shell">
+        <h2>
+          Put your first rule in the <em>test suite.</em>
+        </h2>
+        <p>
+          The guardrail from this study is one test file. Pick the library for your stack, or read
+          why we think this is the most important problem in software right now.
+        </p>
+        <div class="study-read__links" style="justify-content: center">
+          <a class="button button--lime" href="/#libraries">
+            Explore the libraries
+          </a>
+          <a class="button button--ghost" href="/why-we-exist/">
+            Why we exist
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-study]');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (root && !reduceMotion && 'IntersectionObserver' in window) {
+    const targets = root.querySelectorAll<HTMLElement>('[data-study-reveal]');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+    );
+    targets.forEach((target) => {
+      const rect = target.getBoundingClientRect();
+      if (rect.top < innerHeight * 0.92) target.classList.add('is-in');
+      else observer.observe(target);
+    });
+    root.classList.add('study--animate');
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-target]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const target = document.getElementById(button.dataset.copyTarget ?? '');
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent ?? '');
+        button.textContent = 'Copied';
+      } catch {
+        const selection = getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        button.textContent = 'Selected';
+      }
+      window.setTimeout(() => {
+        button.textContent = 'Copy';
+      }, 1800);
+    });
+  });
+</script>

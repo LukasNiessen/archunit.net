@@ -77,6 +77,28 @@
     --button-contrast: #fff;
   }
 
+  /* Art-directed pages that stay dark keep a dark header and footer in both themes. */
+  [data-theme='light'] .chrome-dark .site-header,
+  [data-theme='light'] .chrome-dark .site-footer {
+    --ink: #05070b;
+    --ink-raised: #0a0f18;
+    --ink-soft: #101827;
+    --paper: #eaf0f7;
+    --white: #fff;
+    --text: #f5f8fc;
+    --muted: #8290a5;
+    --muted-bright: #bdc8d8;
+    --line: rgba(127, 169, 225, 0.14);
+    --line-strong: rgba(127, 169, 225, 0.28);
+    --lime: #69a7ff;
+    --lime-soft: rgba(105, 167, 255, 0.13);
+    --footer-bg: #03050a;
+    --button-contrast: #06101e;
+    --shadow: 0 18px 42px rgba(0, 0, 0, 0.2);
+    color: var(--text);
+    color-scheme: dark;
+  }
+
   /* Navigation */
   .nav-dropdown {
     position: relative;
