@@ -1357,6 +1357,23 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
   text-decoration: none;
 }
+/* The stack stays inside its own column, so the fanned pages never cover the text. */
+.research-feature > div:first-child {
+  position: relative;
+  z-index: 1;
+}
+.research-feature .paper-stack {
+  width: min(70%, 320px);
+  align-self: center;
+}
+.research-feature .paper-stack:hover .paper-stack__page--back,
+.research-feature .paper-stack:focus-visible .paper-stack__page--back {
+  transform: translate(-24%, 4%) rotate(-12deg) scale(0.92);
+}
+.research-feature .paper-stack:hover .paper-stack__page--mid,
+.research-feature .paper-stack:focus-visible .paper-stack__page--mid {
+  transform: translate(22%, 2%) rotate(10deg) scale(0.94);
+}
 .research-feature h2 {
   margin-top: 16px;
   font-family: var(--st-serif);

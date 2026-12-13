@@ -1,0 +1,257 @@
+---
+/**
+ * Generation, verification, shipped with confidence. Streams of generated code narrow into a
+ * verification gate whose lights draw a check mark, and only a steady trickle ships. Used on the
+ * homepage and on Why we exist, always on a dark surface. It pauses while off screen and stays
+ * still for reduced motion.
+ */
+
+const streams = Array.from({ length: 16 }, (_, index) => {
+  const start = 12 + index * 14.4;
+  const end = 120 + (index - 7.5) * 1.2;
+  return `M0 ${start.toFixed(1)} C 250 ${start.toFixed(1)}, 330 ${end.toFixed(1)}, 444 ${end.toFixed(1)}`;
+});
+
+// The gate is an LED panel whose lit dots draw a check mark, in stroke order.
+const gateCheck: [number, number][] = [
+  [2, 2],
+  [3, 3],
+  [4, 4],
+  [5, 3],
+  [6, 2],
+  [7, 1],
+  [8, 0],
+];
+const gateLeds = Array.from({ length: 55 }, (_, index) => {
+  const col = index % 11;
+  const row = Math.floor(index / 11);
+  const step = gateCheck.findIndex(([c, r]) => c === col && r === row);
+  return { x: 475 + col * 5, y: 110 + row * 5, step };
+});
+---
+
+<div class="vf" data-vf>
+  <svg class="vf__graphic" viewBox="0 0 1000 240" aria-hidden="true">
+    <defs>
+      <linearGradient id="vf-stream" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="460" y2="0">
+        <stop offset="0" stop-color="#74e0ff"></stop>
+        <stop offset="0.6" stop-color="#b6a2ff"></stop>
+        <stop offset="1" stop-color="#ffd58a"></stop>
+      </linearGradient>
+      <linearGradient id="vf-gate-fill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#18152e"></stop>
+        <stop offset="1" stop-color="#0b0a18"></stop>
+      </linearGradient>
+      <linearGradient id="vf-gate-edge" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#b6a2ff" stop-opacity="0.6"></stop>
+        <stop offset="1" stop-color="#ffd58a" stop-opacity="0.8"></stop>
+      </linearGradient>
+      <radialGradient id="vf-gate-glow">
+        <stop offset="0" stop-color="#ffd58a" stop-opacity="0.14"></stop>
+        <stop offset="1" stop-color="#ffd58a" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="vf-gate-scan" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#ffe3ad" stop-opacity="0"></stop>
+        <stop offset="0.5" stop-color="#ffe3ad" stop-opacity="0.26"></stop>
+        <stop offset="1" stop-color="#ffe3ad" stop-opacity="0"></stop>
+      </linearGradient>
+      <clipPath id="vf-gate-clip">
+        <rect x="452" y="98" width="96" height="44" rx="22"></rect>
+      </clipPath>
+    </defs>
+    {streams.map((path) => (
+      <path class="vf__stream" d={path} />
+    ))}
+    <g>
+      <ellipse class="vf-gate__glow" cx="500" cy="120" rx="96" ry="50"></ellipse>
+      <rect class="vf-gate__body" x="452" y="98" width="96" height="44" rx="22"></rect>
+      <g clip-path="url(#vf-gate-clip)">
+        <rect class="vf-gate__scan" x="490" y="98" width="20" height="44"></rect>
+      </g>
+      {gateLeds.map((led) => (
+        <circle
+          class:list={['vf-gate__led', { 'is-on': led.step >= 0 }]}
+          cx={led.x}
+          cy={led.y}
+          r="1.3"
+          style={led.step >= 0 ? `--d: ${led.step * 70}ms` : undefined}
+        />
+      ))}
+      <path class="vf-gate__shine" d="M474 99.6 H526"></path>
+    </g>
+    <path class="vf__trickle" d="M556 120 H1000"></path>
+  </svg>
+  <div class="vf__legend">
+    <span>
+      <b>Generation</b>tens of thousands of lines an hour
+    </span>
+    <span>
+      <b>Verification</b>the neck of the bottle
+    </span>
+    <span>
+      <b>Shipped with confidence</b>what actually counts
+    </span>
+  </div>
+</div>
+
+<script>
+  const funnels = document.querySelectorAll<HTMLElement>('[data-vf]');
+  if (funnels.length && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        entry.target.classList.toggle('is-paused', !entry.isIntersecting);
+      });
+    });
+    funnels.forEach((funnel) => observer.observe(funnel));
+  }
+</script>
+
+<style>
+  .vf {
+    --vf-text: #f4f6fb;
+    --vf-muted: #8c97ad;
+    --vf-gold: #ffd58a;
+  }
+  .vf__graphic {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .vf__stream {
+    fill: none;
+    stroke: url(#vf-stream);
+    stroke-dasharray: 6 14;
+    stroke-linecap: round;
+    stroke-width: 2;
+    animation: vf-flow 0.9s linear infinite;
+  }
+  .vf__trickle {
+    fill: none;
+    stroke: var(--vf-gold);
+    stroke-dasharray: 4 40;
+    stroke-linecap: round;
+    stroke-width: 2.6;
+    animation: vf-trickle 3.2s linear infinite;
+    filter: drop-shadow(0 0 4px rgba(255, 213, 138, 0.45));
+  }
+  .vf-gate__glow {
+    fill: url(#vf-gate-glow);
+  }
+  .vf-gate__body {
+    fill: url(#vf-gate-fill);
+    stroke: url(#vf-gate-edge);
+    stroke-width: 1.2;
+  }
+  .vf-gate__shine {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.16);
+    stroke-linecap: round;
+    stroke-width: 1;
+  }
+  .vf-gate__led {
+    fill: rgba(255, 213, 138, 0.13);
+  }
+  .vf-gate__led.is-on {
+    fill: var(--vf-gold);
+    animation: vf-led 3.2s ease-in-out infinite;
+    animation-delay: var(--d, 0ms);
+  }
+  .vf-gate__scan {
+    fill: url(#vf-gate-scan);
+    animation: vf-scan 3.2s ease-in-out infinite;
+  }
+  .vf.is-paused * {
+    animation-play-state: paused;
+  }
+  .vf__legend {
+    display: grid;
+    margin-top: 18px;
+    gap: 18px;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .vf__legend span {
+    display: grid;
+    gap: 4px;
+    color: var(--vf-muted);
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+  .vf__legend span:nth-child(2) {
+    text-align: center;
+  }
+  .vf__legend span:nth-child(3) {
+    text-align: right;
+  }
+  .vf__legend b {
+    color: var(--vf-text);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .vf__legend span:nth-child(2) b {
+    color: var(--vf-gold);
+  }
+  @keyframes vf-flow {
+    to {
+      stroke-dashoffset: -20;
+    }
+  }
+  @keyframes vf-trickle {
+    to {
+      stroke-dashoffset: -44;
+    }
+  }
+  @keyframes vf-led {
+    0%,
+    12% {
+      fill: rgba(255, 213, 138, 0.13);
+    }
+    22%,
+    78% {
+      fill: #ffe3ad;
+    }
+    92%,
+    100% {
+      fill: rgba(255, 213, 138, 0.13);
+    }
+  }
+  @keyframes vf-scan {
+    0% {
+      opacity: 0;
+      transform: translateX(-44px);
+    }
+    18% {
+      opacity: 1;
+    }
+    40%,
+    100% {
+      opacity: 0;
+      transform: translateX(44px);
+    }
+  }
+  @media (max-width: 860px) {
+    .vf__legend {
+      gap: 12px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .vf__legend span:nth-child(n) {
+      text-align: left;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vf-gate__led.is-on {
+      fill: #ffe3ad;
+    }
+    .vf-gate__scan {
+      opacity: 0;
+    }
+    .vf__stream,
+    .vf__trickle,
+    .vf-gate__led.is-on,
+    .vf-gate__scan {
+      animation: none;
+    }
+  }
+</style>

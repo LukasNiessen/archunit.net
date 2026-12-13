@@ -4,6 +4,7 @@ import ConversionBand from '@components/ConversionBand.astro';
 import ArchitectureSphere from '@components/fx/ArchitectureSphere.astro';
 import ProjectCard from '@components/ProjectCard.astro';
 import SectionHeading from '@components/SectionHeading.astro';
+import VerificationFunnel from '@components/VerificationFunnel.astro';
 import { contributors } from '@data/contributors';
 import { postsByNewest } from '@data/posts';
 import { githubRepositoriesUrl, projects, stableProjects } from '@data/projects';
@@ -82,11 +83,7 @@ const homeSchema = [
         <p class="hero-note">Open source · Test-runner native · CI ready</p>
       </div>
 
-      <div
-        class="architecture-visual"
-        aria-label="Three application layers with a passing rule"
-        data-sphere
-      >
+      <div class="architecture-visual" aria-label="Three application layers" data-sphere>
         <ArchitectureSphere />
         <div class="layer-stack">
           <div class="visual-layer" style="--layer-color:#86e3ff">
@@ -111,10 +108,23 @@ const homeSchema = [
             <code>19 files</code>
           </div>
         </div>
-        <div class="rule-chip" data-rule-chip>
-          <span>✓ Rule passes</span>
-          domain.shouldNot().dependOn(infrastructure)
-        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottleneck-section">
+    <div class="shell">
+      <div class="bottleneck-panel">
+        <SectionHeading
+          eyebrow="The new bottleneck"
+          title="Writing code is solved. Verifying it is not."
+          accent={4}
+          copy="It has never been easier to generate tens of thousands of lines in an hour. The hard part is everything after: knowing that what was written is right."
+        />
+        <VerificationFunnel />
+        <a class="bottleneck-panel__more" href="/why-we-exist/">
+          Why we exist →
+        </a>
       </div>
     </div>
   </section>
@@ -280,18 +290,7 @@ const homeSchema = [
             <path d="M36 20 V33 M32.5 29.5 L36 33 L39.5 29.5"></path>
             <path d="M62 65 V52 M58.5 55.5 L62 52 L65.5 55.5"></path>
             <path class="g-warn g-dash" d="M94 51 V58"></path>
-            <path class="g-warn g-blink" d="M90 57 L98 65 M98 57 L90 65"></path>
-            <circle class="g-fill g-packet" r="2.2">
-              <animateMotion dur="2.8s" repeatCount="indefinite" path="M36 12 V42"></animateMotion>
-            </circle>
-            <circle class="g-fill g-packet" r="2.2">
-              <animateMotion
-                dur="2.8s"
-                begin="1.4s"
-                repeatCount="indefinite"
-                path="M62 73 V43"
-              ></animateMotion>
-            </circle>
+            <path class="g-warn" d="M90 57 L98 65 M98 57 L90 65"></path>
           </svg>
           <span class="principle-card__number">01 / Boundaries</span>
           <h3>Stop forbidden dependencies before review.</h3>
@@ -304,17 +303,10 @@ const homeSchema = [
             <path d="M68 14 L100 62 M94 63 L28 63"></path>
             <path d="M95.5 55.2 L100 62 L92.6 60.6 M34 59 L28 63 L34 67"></path>
             <path class="g-warn g-dash" d="M28 63 L60 14"></path>
-            <path class="g-warn g-blink" d="M40 34 L48 42 M48 34 L40 42"></path>
+            <path class="g-warn" d="M40 34 L48 42 M48 34 L40 42"></path>
             <circle cx="64" cy="10" r="6"></circle>
             <circle cx="104" cy="66" r="6"></circle>
             <circle cx="24" cy="66" r="6"></circle>
-            <circle class="g-fill g-packet" r="2.2">
-              <animateMotion
-                dur="4s"
-                repeatCount="indefinite"
-                path="M64 10 L104 66 L24 66"
-              ></animateMotion>
-            </circle>
           </svg>
           <span class="principle-card__number">02 / Cycles</span>
           <h3>Keep the graph directional.</h3>
@@ -330,27 +322,11 @@ const homeSchema = [
             </g>
             <path class="g-dim" d="M60 38 H68 M60 44 H68"></path>
             <g>
-              <rect class="g-draw" pathLength="1" x="86" y="6" width="26" height="14" rx="4"></rect>
-              <rect
-                class="g-draw"
-                pathLength="1"
-                x="72"
-                y="60"
-                width="26"
-                height="14"
-                rx="4"
-              ></rect>
-              <rect
-                class="g-draw"
-                pathLength="1"
-                x="102"
-                y="60"
-                width="26"
-                height="14"
-                rx="4"
-              ></rect>
-              <path class="g-draw" pathLength="1" d="M99 20 L85 60"></path>
-              <path class="g-draw" pathLength="1" d="M99 20 L115 60"></path>
+              <rect x="86" y="6" width="26" height="14" rx="4"></rect>
+              <rect x="72" y="60" width="26" height="14" rx="4"></rect>
+              <rect x="102" y="60" width="26" height="14" rx="4"></rect>
+              <path d="M99 20 L85 60"></path>
+              <path d="M99 20 L115 60"></path>
             </g>
           </svg>
           <span class="principle-card__number">03 / Diagrams</span>
@@ -360,11 +336,11 @@ const homeSchema = [
         <article class="principle-card" data-reveal>
           <svg class="principle-glyph" viewBox="0 0 128 84" aria-hidden="true">
             <path class="g-dim" d="M6 80 H122"></path>
-            <rect class="g-bar g-solid" x="14" y="50" width="12" height="30" rx="2"></rect>
-            <rect class="g-bar g-solid" x="36" y="36" width="12" height="44" rx="2"></rect>
-            <rect class="g-bar g-solid" x="58" y="56" width="12" height="24" rx="2"></rect>
-            <rect class="g-bar g-solid g-warn" x="80" y="18" width="12" height="62" rx="2"></rect>
-            <rect class="g-bar g-solid" x="102" y="42" width="12" height="38" rx="2"></rect>
+            <rect class="g-solid" x="14" y="50" width="12" height="30" rx="2"></rect>
+            <rect class="g-solid" x="36" y="36" width="12" height="44" rx="2"></rect>
+            <rect class="g-solid" x="58" y="56" width="12" height="24" rx="2"></rect>
+            <rect class="g-solid g-warn" x="80" y="18" width="12" height="62" rx="2"></rect>
+            <rect class="g-solid" x="102" y="42" width="12" height="38" rx="2"></rect>
             <path class="g-warn g-dash" d="M6 28 H122"></path>
           </svg>
           <span class="principle-card__number">04 / Metrics</span>
@@ -387,31 +363,8 @@ const homeSchema = [
             <path class="g-dim" d="M77 13 H108 M77 18 H98"></path>
             <rect x="70" y="33" width="54" height="18" rx="4"></rect>
             <path class="g-dim" d="M78 46 V41 M85 46 V38 M92 46 V43 M99 46 V39"></path>
-            <rect class="g-ok" x="70" y="60" width="54" height="18" rx="4"></rect>
-            <path class="g-ok" d="M90 69 L94 73 L102 65"></path>
-            <circle class="g-fill g-packet" r="2">
-              <animateMotion
-                dur="3.3s"
-                repeatCount="indefinite"
-                path="M36 42 H50 C60 42, 60 15, 70 15"
-              ></animateMotion>
-            </circle>
-            <circle class="g-fill g-packet" r="2">
-              <animateMotion
-                dur="3.3s"
-                begin="1.1s"
-                repeatCount="indefinite"
-                path="M36 42 H70"
-              ></animateMotion>
-            </circle>
-            <circle class="g-fill g-packet" r="2">
-              <animateMotion
-                dur="3.3s"
-                begin="2.2s"
-                repeatCount="indefinite"
-                path="M36 42 H50 C60 42, 60 69, 70 69"
-              ></animateMotion>
-            </circle>
+            <rect x="70" y="60" width="54" height="18" rx="4"></rect>
+            <path d="M90 69 L94 73 L102 65"></path>
           </svg>
           <span class="principle-card__number">05 / Reports</span>
           <h3>One graph, many useful views.</h3>
@@ -454,8 +407,6 @@ const homeSchema = [
             loading="lazy"
           />
         ))}
-        <span class="avatar-orbit avatar-orbit--inner" aria-hidden="true"></span>
-        <span class="avatar-orbit avatar-orbit--outer" aria-hidden="true"></span>
       </div>
     </div>
   </section>

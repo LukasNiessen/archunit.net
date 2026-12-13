@@ -1,8 +1,8 @@
 /**
- * Site-wide motion: the header's scrolled state, the sky's pointer parallax, pointer light on
- * cards, scroll reveals, the sunrise in the closing band and the dependency graphs behind page
- * heroes. Without JavaScript, or for visitors who prefer reduced motion, the page stays still
- * and fully visible.
+ * Site-wide motion: the header's scrolled state, the sky that opens each page (sized to the
+ * hero, with a gentle pointer parallax), quiet scroll reveals, the sunrise in the closing band
+ * and the dependency graphs behind page heroes. Without JavaScript, or for visitors who prefer
+ * reduced motion, the page stays still and fully visible.
  */
 
 const root = document.documentElement;
@@ -21,86 +21,61 @@ const syncHeader = () => {
 syncHeader();
 window.addEventListener('scroll', syncHeader, { passive: true });
 
-/* ---------- Sky parallax ---------- */
+/* ---------- The sky ends with the page's opening ---------- */
 const sky = document.querySelector<HTMLElement>('.site-sky');
-if (sky && finePointer && !reduceMotion) {
-  let targetX = 0;
-  let targetY = 0;
-  let x = 0;
-  let y = 0;
-  let frame = 0;
-  const step = () => {
-    x += (targetX - x) * 0.06;
-    y += (targetY - y) * 0.06;
-    sky.style.setProperty('--sky-x', x.toFixed(4));
-    sky.style.setProperty('--sky-y', y.toFixed(4));
-    frame =
-      Math.abs(targetX - x) + Math.abs(targetY - y) > 0.0005 ? requestAnimationFrame(step) : 0;
-  };
-  window.addEventListener(
-    'pointermove',
-    (event) => {
-      targetX = event.clientX / window.innerWidth - 0.5;
-      targetY = event.clientY / window.innerHeight - 0.5;
-      if (!frame) frame = requestAnimationFrame(step);
-    },
-    { passive: true },
-  );
+const heading = document.querySelector<HTMLElement>('main h1');
+const isOpening = (element: Element) =>
+  [...element.classList].some((name) => /(^|-)hero$/.test(name)) ||
+  element.matches('.not-found, .thank-you-page');
+
+let opening: HTMLElement | undefined;
+for (let element = heading?.parentElement; element; element = element.parentElement) {
+  if (element.tagName === 'MAIN') break;
+  if (isOpening(element)) {
+    opening = element;
+    break;
+  }
 }
 
-/* ---------- Cards that catch the light ---------- */
-const cardSelector = [
-  '.project-card',
-  '.principle-card',
-  '.feature-item',
-  '.blog-card',
-  '.team-card',
-  '.contributor-card',
-  '.documentation-topic',
-  '.job-opening',
-  '.step',
-  '.use-case-grid article',
-  '.integration-grid article',
-  '.resource-library-grid article',
-  '.support-paths-grid article',
-  '.mission-pillars-grid article',
-  '.jobs-principles-grid article',
-  '.profile-focus-grid article',
-  '.evaluation-details article',
-  '.article-author-cards article',
-  '.algorithm-steps li',
-  '.maturity-panel',
-  '.adoption-panel',
-  '.complexity-note',
-  '.profile-publication-card',
-].join(', ');
+const skyEnd = () => {
+  if (opening) return opening.getBoundingClientRect().bottom + window.scrollY;
+  if (!heading) return window.innerHeight;
+  // Pages without a hero box end the sky just below the heading and its introduction.
+  const intro = heading.nextElementSibling ?? heading;
+  return intro.getBoundingClientRect().bottom + window.scrollY + 160;
+};
 
-const cards = [...document.querySelectorAll<HTMLElement>(cardSelector)].filter(
-  (card) => !card.closest(artDirected),
-);
-cards.forEach((card) => card.classList.add('fx-card'));
+if (sky) {
+  const syncSky = () => sky.style.setProperty('--sky-height', `${Math.round(skyEnd())}px`);
+  syncSky();
+  if ('ResizeObserver' in window) new ResizeObserver(syncSky).observe(opening ?? heading ?? sky);
+  window.addEventListener('load', syncSky, { once: true });
 
-if (finePointer) {
-  let pending: { card: HTMLElement; x: number; y: number } | undefined;
-  let frame = 0;
-  document.addEventListener(
-    'pointermove',
-    (event) => {
-      if (!(event.target instanceof Element)) return;
-      const card = event.target.closest<HTMLElement>('.fx-card');
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      pending = { card, x: event.clientX - rect.left, y: event.clientY - rect.top };
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (!pending) return;
-        pending.card.style.setProperty('--mx', `${pending.x.toFixed(1)}px`);
-        pending.card.style.setProperty('--my', `${pending.y.toFixed(1)}px`);
-      });
-    },
-    { passive: true },
-  );
+  if (finePointer && !reduceMotion) {
+    let targetX = 0;
+    let targetY = 0;
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+    const step = () => {
+      x += (targetX - x) * 0.06;
+      y += (targetY - y) * 0.06;
+      sky.style.setProperty('--sky-x', x.toFixed(4));
+      sky.style.setProperty('--sky-y', y.toFixed(4));
+      frame =
+        Math.abs(targetX - x) + Math.abs(targetY - y) > 0.0005 ? requestAnimationFrame(step) : 0;
+    };
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (window.scrollY > sky.offsetHeight) return;
+        targetX = event.clientX / window.innerWidth - 0.5;
+        targetY = event.clientY / window.innerHeight - 0.5;
+        if (!frame) frame = requestAnimationFrame(step);
+      },
+      { passive: true },
+    );
+  }
 }
 
 /* ---------- Scroll reveals ---------- */
@@ -114,15 +89,7 @@ const collectRevealBlocks = () => {
     if (!section || isHero(section) || child.closest(artDirected)) return;
     const position = getComputedStyle(child).position;
     if (position === 'absolute' || position === 'fixed' || position === 'sticky') return;
-    const innerCards = child.classList.contains('fx-card')
-      ? []
-      : [...child.querySelectorAll<HTMLElement>('.fx-card')];
-    if (innerCards.length > 1) innerCards.forEach((card) => blocks.add(card));
-    else blocks.add(child);
-  });
-  cards.forEach((card) => {
-    const section = card.closest('section');
-    if (section && !isHero(section)) blocks.add(card);
+    blocks.add(child);
   });
   // Keep only the outermost block, so nothing rises twice.
   return [...blocks].filter((block) => {
@@ -135,12 +102,6 @@ const collectRevealBlocks = () => {
 
 if (!reduceMotion && 'IntersectionObserver' in window) {
   const blocks = collectRevealBlocks();
-  const settle = (block: HTMLElement, delay: number) => {
-    window.setTimeout(() => {
-      block.removeAttribute('data-fx');
-      block.style.removeProperty('--fx-delay');
-    }, delay + 1000);
-  };
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -148,20 +109,15 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
         const block = entry.target as HTMLElement;
         block.classList.add('is-in');
         observer.unobserve(block);
-        settle(block, Number.parseInt(block.style.getPropertyValue('--fx-delay'), 10) || 0);
+        window.setTimeout(() => block.removeAttribute('data-fx'), 800);
       });
     },
-    { threshold: 0.1, rootMargin: '0px 0px -6% 0px' },
+    { threshold: 0.08, rootMargin: '0px 0px -4% 0px' },
   );
-  const siblingIndex = new Map<Element, number>();
   blocks.forEach((block) => {
     const rect = block.getBoundingClientRect();
     if (rect.top < window.innerHeight * 0.94 && rect.bottom > 0) return;
-    const parent = block.parentElement ?? block;
-    const index = siblingIndex.get(parent) ?? 0;
-    siblingIndex.set(parent, index + 1);
     block.dataset.fx = '';
-    if (index) block.style.setProperty('--fx-delay', `${Math.min(index, 6) * 80}ms`);
     observer.observe(block);
   });
   root.classList.add('fx-reveal');
@@ -194,8 +150,10 @@ const heroes = [
 if (heroes.length) {
   void import('./graph').then(({ mountGraph }) => {
     heroes.forEach((hero) => {
-      const heading = hero.querySelector('h1');
-      const centered = heading ? getComputedStyle(heading).textAlign === 'center' : false;
+      const headingElement = hero.querySelector('h1');
+      const centered = headingElement
+        ? getComputedStyle(headingElement).textAlign === 'center'
+        : false;
       mountGraph(hero, { centered, still: reduceMotion });
     });
   });

@@ -822,87 +822,6 @@
 .why-bottleneck {
   background: linear-gradient(180deg, #08091d 0%, #0a0a1c 100%);
 }
-.why-funnel {
-  width: 100%;
-  height: auto;
-  margin-top: 64px;
-}
-.why-funnel .stream {
-  fill: none;
-  stroke: url(#funnel-stream);
-  stroke-dasharray: 6 14;
-  stroke-linecap: round;
-  stroke-width: 2;
-  animation: stream 0.9s linear infinite;
-}
-.why-funnel .trickle {
-  fill: none;
-  stroke: var(--w-gold);
-  stroke-dasharray: 4 40;
-  stroke-linecap: round;
-  stroke-width: 2.6;
-  animation: stream 3.2s linear infinite;
-  filter: drop-shadow(0 0 4px rgba(255, 213, 138, 0.45));
-}
-.why-gate__glow {
-  fill: url(#gate-glow);
-}
-.why-gate__body {
-  fill: url(#gate-fill);
-  stroke: url(#gate-edge);
-  stroke-width: 1.2;
-}
-.why-gate__shine {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.16);
-  stroke-linecap: round;
-  stroke-width: 1;
-}
-.why-gate__led {
-  fill: rgba(255, 213, 138, 0.13);
-}
-.why-gate__led.is-on {
-  fill: var(--w-gold);
-  animation: gate-led 3.2s ease-in-out infinite;
-  animation-delay: var(--d, 0ms);
-}
-.why-gate__scan {
-  fill: url(#gate-scan);
-  animation: gate-scan 3.2s ease-in-out infinite;
-}
-@keyframes gate-led {
-  0%,
-  12% {
-    fill: rgba(255, 213, 138, 0.13);
-  }
-  22%,
-  78% {
-    fill: #ffe3ad;
-  }
-  92%,
-  100% {
-    fill: rgba(255, 213, 138, 0.13);
-  }
-}
-@keyframes gate-scan {
-  0% {
-    opacity: 0;
-    transform: translateX(-44px);
-  }
-  18% {
-    opacity: 1;
-  }
-  40%,
-  100% {
-    opacity: 0;
-    transform: translateX(44px);
-  }
-}
-@keyframes stream {
-  to {
-    stroke-dashoffset: -20;
-  }
-}
 .why-questions {
   display: grid;
   margin-top: 72px;
@@ -2453,48 +2372,6 @@ a.why-proof:hover {
 .why-funnel-wrap {
   margin-top: 64px;
 }
-.why-funnel-wrap .why-funnel {
-  margin-top: 0;
-}
-.why-funnel .trickle {
-  animation-name: trickle;
-}
-@keyframes trickle {
-  to {
-    stroke-dashoffset: -44;
-  }
-}
-.why-funnel__legend {
-  display: grid;
-  margin-top: 18px;
-  gap: 18px;
-  grid-template-columns: 1fr 1fr 1fr;
-}
-.why-funnel__legend span {
-  display: grid;
-  gap: 4px;
-  color: var(--w-muted);
-  font-size: 0.86rem;
-  line-height: 1.45;
-}
-.why-funnel__legend span:nth-child(2) {
-  text-align: center;
-}
-.why-funnel__legend span:nth-child(3) {
-  text-align: right;
-}
-.why-funnel__legend b {
-  color: var(--w-text);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.why-funnel__legend span:nth-child(2) b {
-  color: var(--w-gold);
-}
-
 .why-arch .violation-end {
   fill: #f2787a;
   filter: drop-shadow(0 0 3px rgba(255, 93, 108, 0.4));
@@ -2654,13 +2531,6 @@ a.why-proof:hover {
   .why-codewall pre:nth-child(n + 4) {
     display: none;
   }
-  .why-funnel__legend {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .why-funnel__legend span:nth-child(n) {
-    text-align: left;
-  }
   .why-matrix {
     display: block;
     margin-top: 34px;
@@ -2727,19 +2597,11 @@ a.why-proof:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .why-gate__led.is-on {
-    fill: #ffe3ad;
-  }
-  .why-gate__scan {
-    opacity: 0;
-  }
   .why-hero__content > *,
   .why-ticker__track,
   .why-codewall pre,
   .why-hundred__number,
   .why-neon,
-  .why-gate__led.is-on,
-  .why-gate__scan,
   .why-matrix__span {
     animation: none;
   }

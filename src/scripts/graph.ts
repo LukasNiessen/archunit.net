@@ -108,13 +108,10 @@ export function mountGraph(host: HTMLElement, options: { centered: boolean; stil
       });
     });
     nodes = layers.flat();
-    packets = Array.from(
-      { length: Math.min(16, Math.max(5, Math.round(edges.length / 4))) },
-      () => {
-        const edge = edges[Math.floor(random() * edges.length)];
-        return edge ? { edge, t: random(), speed: 0.1 + random() * 0.16 } : undefined;
-      },
-    ).filter((packet): packet is Packet => Boolean(packet));
+    packets = Array.from({ length: Math.min(7, Math.max(3, Math.round(edges.length / 8))) }, () => {
+      const edge = edges[Math.floor(random() * edges.length)];
+      return edge ? { edge, t: random(), speed: 0.06 + random() * 0.06 } : undefined;
+    }).filter((packet): packet is Packet => Boolean(packet));
   };
 
   const layout = () => {
@@ -158,8 +155,8 @@ export function mountGraph(host: HTMLElement, options: { centered: boolean; stil
         const distance = Math.hypot(dx, dy);
         if (distance < 190) {
           const pull = 1 - distance / 190;
-          x += dx * pull * 0.1;
-          y += dy * pull * 0.1;
+          x += dx * pull * 0.06;
+          y += dy * pull * 0.06;
           target = pull;
         }
       }
@@ -173,7 +170,7 @@ export function mountGraph(host: HTMLElement, options: { centered: boolean; stil
     edges.forEach((edge) => {
       const glow = Math.max(edge.a.glow, edge.b.glow);
       const mx = (edge.a.x + edge.b.x) / 2;
-      ctx.strokeStyle = rgba(palette.line, lineAlpha + glow * 0.3);
+      ctx.strokeStyle = rgba(palette.line, lineAlpha + glow * 0.16);
       ctx.beginPath();
       ctx.moveTo(edge.a.x, edge.a.y);
       ctx.bezierCurveTo(mx, edge.a.y, mx, edge.b.y, edge.b.x, edge.b.y);
@@ -206,16 +203,10 @@ export function mountGraph(host: HTMLElement, options: { centered: boolean; stil
     });
 
     nodes.forEach((node) => {
-      ctx.fillStyle = rgba(palette.node, (palette.light ? 0.34 : 0.4) + node.glow * 0.55);
+      ctx.fillStyle = rgba(palette.node, (palette.light ? 0.34 : 0.4) + node.glow * 0.35);
       ctx.beginPath();
-      ctx.arc(node.x, node.y, 1.8 + node.glow * 1.4, 0, Math.PI * 2);
+      ctx.arc(node.x, node.y, 1.8 + node.glow * 0.8, 0, Math.PI * 2);
       ctx.fill();
-      if (node.glow > 0.04) {
-        ctx.strokeStyle = rgba(palette.node, node.glow * 0.3);
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, 5 + node.glow * 6, 0, Math.PI * 2);
-        ctx.stroke();
-      }
     });
   };
 
