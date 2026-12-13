@@ -1,7 +1,9 @@
 ---
 import Footer from '@components/Footer.astro';
 import Header from '@components/Header.astro';
+import SiteSky from '@components/fx/SiteSky.astro';
 import '@styles/global.css';
+import '@styles/aurora.css';
 
 interface Props {
   title: string;
@@ -88,6 +90,7 @@ const defaultSchema = {
     ></script>
   </head>
   <body class:list={{ 'header-on-alternate': alternateHeader, 'chrome-dark': darkChrome }}>
+    <SiteSky />
     <a class="skip-link" href="#main-content">
       Skip to content
     </a>
@@ -97,25 +100,7 @@ const defaultSchema = {
     </main>
     <Footer />
     <script>
-      const observed = document.querySelectorAll<HTMLElement>('[data-reveal]');
-      if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                (entry.target as HTMLElement).dataset.visible = 'true';
-                observer.unobserve(entry.target);
-              }
-            });
-          },
-          { threshold: 0.12 },
-        );
-        observed.forEach((element) => observer.observe(element));
-      } else {
-        observed.forEach((element) => {
-          element.dataset.visible = 'true';
-        });
-      }
+      import '../scripts/fx';
     </script>
   </body>
 </html>

@@ -185,7 +185,24 @@ const isLogLine = (line: string) => /log|tracing::|_logger/i.test(line);
 const streams = Array.from({ length: 16 }, (_, index) => {
   const start = 12 + index * 14.4;
   const end = 120 + (index - 7.5) * 1.2;
-  return `M0 ${start.toFixed(1)} C 320 ${start.toFixed(1)}, 400 ${end.toFixed(1)}, 566 ${end.toFixed(1)}`;
+  return `M0 ${start.toFixed(1)} C 250 ${start.toFixed(1)}, 330 ${end.toFixed(1)}, 444 ${end.toFixed(1)}`;
+});
+
+// The verification gate: an LED panel whose lit dots draw a check mark, in stroke order.
+const gateCheck: [number, number][] = [
+  [2, 2],
+  [3, 3],
+  [4, 4],
+  [5, 3],
+  [6, 2],
+  [7, 1],
+  [8, 0],
+];
+const gateLeds = Array.from({ length: 55 }, (_, index) => {
+  const col = index % 11;
+  const row = Math.floor(index / 11);
+  const step = gateCheck.findIndex(([c, r]) => c === col && r === row);
+  return { x: 475 + col * 5, y: 110 + row * 5, step };
 });
 
 const archLayers = [
@@ -564,19 +581,55 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents
                 gradientUnits="userSpaceOnUse"
                 x1="0"
                 y1="0"
-                x2="600"
+                x2="460"
                 y2="0"
               >
                 <stop offset="0" stop-color="#74e0ff"></stop>
                 <stop offset="0.6" stop-color="#b6a2ff"></stop>
                 <stop offset="1" stop-color="#ffd58a"></stop>
               </linearGradient>
+              <linearGradient id="gate-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#18152e"></stop>
+                <stop offset="1" stop-color="#0b0a18"></stop>
+              </linearGradient>
+              <linearGradient id="gate-edge" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#b6a2ff" stop-opacity="0.6"></stop>
+                <stop offset="1" stop-color="#ffd58a" stop-opacity="0.8"></stop>
+              </linearGradient>
+              <radialGradient id="gate-glow">
+                <stop offset="0" stop-color="#ffd58a" stop-opacity="0.14"></stop>
+                <stop offset="1" stop-color="#ffd58a" stop-opacity="0"></stop>
+              </radialGradient>
+              <linearGradient id="gate-scan" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#ffe3ad" stop-opacity="0"></stop>
+                <stop offset="0.5" stop-color="#ffe3ad" stop-opacity="0.26"></stop>
+                <stop offset="1" stop-color="#ffe3ad" stop-opacity="0"></stop>
+              </linearGradient>
+              <clipPath id="gate-clip">
+                <rect x="452" y="98" width="96" height="44" rx="22"></rect>
+              </clipPath>
             </defs>
             {streams.map((path) => (
               <path class="stream" d={path} />
             ))}
-            <rect class="neck" x="560" y="102" width="74" height="36" rx="18"></rect>
-            <path class="trickle" d="M634 120 H1000"></path>
+            <g class="why-gate">
+              <ellipse class="why-gate__glow" cx="500" cy="120" rx="96" ry="50"></ellipse>
+              <rect class="why-gate__body" x="452" y="98" width="96" height="44" rx="22"></rect>
+              <g clip-path="url(#gate-clip)">
+                <rect class="why-gate__scan" x="490" y="98" width="20" height="44"></rect>
+              </g>
+              {gateLeds.map((led) => (
+                <circle
+                  class:list={['why-gate__led', { 'is-on': led.step >= 0 }]}
+                  cx={led.x}
+                  cy={led.y}
+                  r="1.3"
+                  style={led.step >= 0 ? `--d: ${led.step * 70}ms` : undefined}
+                />
+              ))}
+              <path class="why-gate__shine" d="M474 99.6 H526"></path>
+            </g>
+            <path class="trickle" d="M556 120 H1000"></path>
           </svg>
           <div class="why-funnel__legend">
             <span>
@@ -1228,9 +1281,9 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents
     <!-- Mission at dawn -->
     <section class="why-mission" data-why-observe aria-labelledby="mission-title">
       <div class="why-mission__stars" aria-hidden="true"></div>
-      <div class="why-rays" aria-hidden="true"></div>
       <div class="why-sun" aria-hidden="true"></div>
       <div class="why-horizon" aria-hidden="true"></div>
+      <div class="why-flare" aria-hidden="true"></div>
       <div class="shell" data-why-reveal>
         <p class="why-kicker">Our mission</p>
         <h2 class="why-mission__display" id="mission-title">
