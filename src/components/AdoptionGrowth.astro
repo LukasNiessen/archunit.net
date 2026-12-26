@@ -211,14 +211,7 @@ const summary = `Area chart. Public repositories with an ArchUnit architecture t
         return (
           <li>
             <a href={'/' + library.slug + '/'}>
-              <ProjectMark
-                monogram={project.monogram}
-                name={project.name}
-                accent={project.accent}
-                accentSoft={project.accentSoft}
-                size="small"
-                logo={project.logo}
-              />
+              <ProjectMark size="small" logo={project.logo} />
               <strong>{number.format(library.repositories)}</strong>
               <span>{library.name}</span>
             </a>
