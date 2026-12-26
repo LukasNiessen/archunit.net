@@ -74,7 +74,7 @@ export const team: TeamMember[] = [
     profile: [
       'Tristan works across ArchUnitPython and leads ArchUnitRuby and ArchUnitJava. He focuses on the details that determine whether an architecture test remains useful in a real repository: accurate extraction, explicit configuration, trustworthy rule evaluation, and documentation that explains the result rather than merely listing an API.',
       'In ArchUnitPython, his work includes conditional-import classification, reusable configuration, project-level .archignore support, because rationales, and clearer guidance for metrics and graph exports. In ArchUnitRuby, he translates the shared architecture-testing model into Prism-based analysis, Ruby-native fluent rules, and RSpec, Minitest, and framework-neutral assertions.',
-      'For ArchUnitJava, Tristan helped take the project from an early foundation to a published public beta on Maven Central. The implementation reads compiled classes and JARs without loading application code, then connects deterministic policies, structured evidence, JUnit, CLI workflows, and generated documentation. Across all three ecosystems, the goal is a familiar ArchUnit mental model expressed through the language and toolchain developers already use.',
+      'Tristan helped bring ArchUnitJava to its first stable release on Maven Central. It reads compiled classes and JARs without loading application code. Teams can run the same policies in JUnit and on the command line, then trace each violation to the dependency that caused it.',
     ],
     focusAreas: [
       {
@@ -302,5 +302,10 @@ export const contributors: Contributor[] = [
     login: 'khashayarAlavi',
     avatarUrl: 'https://avatars.githubusercontent.com/u/184114254?v=4',
     profileUrl: 'https://github.com/khashayarAlavi',
+  },
+  {
+    login: 'grzegorznowak',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/617275?v=4',
+    profileUrl: 'https://github.com/grzegorznowak',
   },
 ];

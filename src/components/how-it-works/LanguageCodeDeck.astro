@@ -71,6 +71,7 @@ const { idPrefix, label, items, copy = true } = Astro.props;
 <style>
   .hw-code-deck {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     gap: 12px;
   }
@@ -122,6 +123,7 @@ const { idPrefix, label, items, copy = true } = Astro.props;
   }
   .hw-code-deck__panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     gap: 10px;
   }

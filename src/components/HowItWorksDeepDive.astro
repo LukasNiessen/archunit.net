@@ -15,6 +15,7 @@ import {
   rulesAndEvaluationByLanguage,
   testBoundaryByLanguage,
   walkthroughChapters,
+  walkthroughLanguageById,
   walkthroughLanguages,
   type WalkthroughLanguageId,
 } from '@data/howItWorks';
@@ -28,6 +29,9 @@ const buildDeck = (
   ruby: mapper('ruby'),
   go: mapper('go'),
   zig: mapper('zig'),
+  dotnet: mapper('dotnet'),
+  java: mapper('java'),
+  php: mapper('php'),
 });
 
 const ingestionDeck = buildDeck((id) => ({
@@ -43,12 +47,15 @@ const resolutionDeck = buildDeck((id) => ({
 }));
 
 const boundaryRuleDeck = buildDeck((id) => ({
+  language:
+    rulesAndEvaluationByLanguage[id].boundaryLanguage ?? walkthroughLanguageById[id].shikiLang,
   filename: rulesAndEvaluationByLanguage[id].boundaryFilename,
   caption: rulesAndEvaluationByLanguage[id].boundaryTitle,
   code: rulesAndEvaluationByLanguage[id].boundaryCode,
 }));
 
 const cycleRuleDeck = buildDeck((id) => ({
+  language: rulesAndEvaluationByLanguage[id].cycleLanguage ?? walkthroughLanguageById[id].shikiLang,
   filename: rulesAndEvaluationByLanguage[id].cycleFilename,
   caption: rulesAndEvaluationByLanguage[id].cycleTitle,
   code: rulesAndEvaluationByLanguage[id].cycleCode,
@@ -91,14 +98,12 @@ const failureOutputDeck = buildDeck((id) => ({
         </div>
         <div class="hw-hero__copy">
           <p>
-            Every ArchUnit library shares one clear mental model: read your codebase statically,
-            model files and their dependencies as a <strong>directed graph</strong>, and run
-            deterministic graph algorithms to prove your architectural boundaries hold.
+            Each ArchUnit library reads source or compiled code, models dependencies as a
+            <strong>directed graph</strong>, and checks the graph against your architecture rules.
           </p>
           <p>
-            No application startup. No probabilistic guesswork. No token burn. Follow the complete
-            end-to-end journey below in plain language, visual diagrams, and source-verified code
-            for all six ecosystems.
+            Choose one of nine languages to follow a dependency from the first file the analyzer
+            reads to the failure you see in your test runner.
           </p>
         </div>
       </div>
@@ -107,7 +112,7 @@ const failureOutputDeck = buildDeck((id) => ({
         <a href="#ingest-parse">
           <span>01</span>
           <strong>Ingest &amp; parse</strong>
-          <small>Files → Syntax Tree (AST)</small>
+          <small>Source or bytecode</small>
         </a>
         <b aria-hidden="true">→</b>
         <a href="#resolve-graph">
@@ -125,7 +130,7 @@ const failureOutputDeck = buildDeck((id) => ({
         <a href="#cycle-detection">
           <span>04</span>
           <strong>Graph algorithms</strong>
-          <small>Tarjan SCC + Johnson</small>
+          <small>Components and cycles</small>
         </a>
         <b aria-hidden="true">→</b>
         <a href="#test-feedback">
@@ -283,9 +288,9 @@ const failureOutputDeck = buildDeck((id) => ({
             Statically typed languages like <strong>Java</strong> (compiled bytecode and JARs),{' '}
             <strong>C# / .NET</strong> (Roslyn and solution graphs), <strong>TypeScript</strong>,{' '}
             <strong>Rust</strong>, <strong>Go</strong>, and <strong>Zig</strong> expose explicit
-            manifests and compiler APIs. Dynamic languages like <strong>Python</strong> and{' '}
-            <strong>Ruby</strong> have no build-time type checker, forcing extractors to parse ASTs
-            safely without executing top-level side effects or guessing dynamic runtime strings.
+            manifests or compiler APIs. For <strong>Python</strong>, <strong>Ruby</strong> and
+            <strong>PHP</strong>, the analyzers parse source and resolve names without importing the
+            application or running its startup code.
           </p>
         </article>
         <article>
@@ -355,14 +360,11 @@ const failureOutputDeck = buildDeck((id) => ({
     <div class="hw-shell">
       <div class="hw-section-heading">
         <p class="hw-kicker">03 / End-to-end step 1 · Ingest and parse</p>
-        <h2>
-          Discover project files and turn source text into a Syntax Tree without running code.
-        </h2>
+        <h2>Read source or bytecode without starting the application.</h2>
         <p>
-          Why does ArchUnit build an Abstract Syntax Tree (AST) instead of scanning files with
-          regular expressions? Because a regex cannot tell a real import apart from a commented-out
-          line or a string inside a log message. A real parser understands grammar and extracts only
-          genuine dependency statements with exact line numbers and context.
+          A syntax tree distinguishes an import from a comment that mentions the same module. Java
+          starts a step later. Its analyzer reads class files and JARs to find type and member
+          references that the compiler recorded.
         </p>
       </div>
 
@@ -507,9 +509,8 @@ const failureOutputDeck = buildDeck((id) => ({
         <p>
           An import string like <InlineCode code="../db/db" language="text" /> or
           <InlineCode code="crate::db" language="rust" /> is ambiguous until resolved in the context
-          of the importing file, project root, load paths, or build manifest. After resolution,
-          every adapter normalizes paths, attaches a self-edge for every discovered file (so
-          import-free files remain nodes), and outputs a uniform directed graph.
+          of the importing file, project root, load paths, or build manifest. Each library keeps the
+          evidence for a dependency so a failing rule can point back to its source.
         </p>
       </div>
 
@@ -573,11 +574,9 @@ const failureOutputDeck = buildDeck((id) => ({
         <p class="hw-kicker">05 / End-to-end step 3 · Fluent rules, projections, and evaluation</p>
         <h2>Write architecture decisions like sentences. Evaluate them over projected views.</h2>
         <p>
-          From this stage onward, language-specific parsing is finished. You describe architectural
-          intent using a fluent, lazy builder that reads like English. When{' '}
-          <InlineCode code="check()" language="typescript" /> or your test assertion runs, ArchUnit
-          projects the raw graph onto the right scale (files, folders, layers, or slices) and
-          evaluates your predicates deterministically.
+          A method chain or a policy file describes which dependencies you allow. When the rule
+          runs, the library groups the graph by files, types, packages, layers, or slices and checks
+          each relationship against the policy.
         </p>
       </div>
 
@@ -614,7 +613,7 @@ const failureOutputDeck = buildDeck((id) => ({
         </div>
       </div>
 
-      <!-- Two concrete rule examples across all 6 languages -->
+      <!-- Two concrete rule examples for each language -->
       <div class="hw-rule-pair">
         <div class="hw-rule-col">
           <div class="hw-rule-col__head">
@@ -757,8 +756,8 @@ const failureOutputDeck = buildDeck((id) => ({
             <p>
               If someone renames <InlineCode code="src/ui" language="text" /> to{' '}
               <InlineCode code="src/web" language="text" />, a naive test inspecting zero edges
-              would report 0 violations and pass silently. ArchUnit guards empty selections with{' '}
-              <InlineCode code="EmptyTestViolation" language="text" /> unless you explicitly opt in.
+              would report 0 violations and pass silently. Check how your library handles an empty
+              selection before you allow one.
             </p>
             {walkthroughLanguages.map((lang, index) => (
               <p class="hw-callout__lang-note" data-lang-panel={lang.id} hidden={index !== 0}>
@@ -785,12 +784,12 @@ const failureOutputDeck = buildDeck((id) => ({
     <div class="hw-shell">
       <div class="hw-section-heading">
         <p class="hw-kicker">06 / End-to-end step 4 · Graph algorithms in action</p>
-        <h2>How cycle detection finds every loop with Tarjan’s SCC and Johnson’s algorithm.</h2>
+        <h2>How Tarjan and Johnson find cycles in a dependency graph.</h2>
         <p>
           Checking a direct forbidden import only inspects one edge at a time. Detecting circular
-          dependencies is a global graph problem: file A might import B, B imports C, and C imports
-          A three folders away. Every ArchUnit library solves this in two proven mathematical phases
-          so large graphs stay fast and every cycle is reported cleanly without duplicates.
+          dependencies takes a wider view. A might import B, B might import C, and C might import A
+          three folders away. The visualizer shows how to enumerate the loops. Each library decides
+          which paths to report, from a single witness to a bounded list of cycles.
         </p>
       </div>
 
@@ -842,11 +841,8 @@ const failureOutputDeck = buildDeck((id) => ({
         <p class="hw-kicker">07 / End-to-end step 5 · Cross the test boundary last</p>
         <h2>Rules return structured data. Test adapters turn findings into clear CI failures.</h2>
         <p>
-          ArchUnit deliberately separates rule evaluation from test-runner presentation. Calling{' '}
-          <InlineCode code="check()" language="typescript" /> returns plain violation data objects
-          carrying the offending edge, underlying raw imports, and optional rationale. Only at the
-          final assertion boundary does a thin adapter fail Jest, pytest, cargo test, RSpec, go
-          test, or zig test, or export visual architecture reports.
+          The evaluator identifies the dependency that broke the rule. A test adapter or CLI then
+          turns that evidence into a failing test or an exit code your CI system can use.
         </p>
       </div>
 
@@ -863,7 +859,7 @@ const failureOutputDeck = buildDeck((id) => ({
             <span>Native test runners</span>
             <p>
               Jest, Vitest, Jasmine, pytest, unittest, cargo test, RSpec, Minitest, go test, zig
-              test
+              build test, xUnit, NUnit, MSTest, JUnit, PHPUnit and Pest
             </p>
           </article>
           <article>
@@ -979,7 +975,7 @@ const failureOutputDeck = buildDeck((id) => ({
   if (pageRoot) {
     const motionQuery = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
 
-    // 1. Synchronized 6-language switcher across global bar + every inline code deck + text panels
+    // 1. Synchronize the global language bar, code decks and text panels.
     const globalLangBar = pageRoot.querySelector<HTMLElement>('[data-global-lang-bar]');
     const deckTabWraps = Array.from(
       pageRoot.querySelectorAll<HTMLElement>('[data-lang-tablist-wrap]'),
@@ -997,8 +993,17 @@ const failureOutputDeck = buildDeck((id) => ({
         const selected = tab.dataset.langTab === langId;
         tab.setAttribute('aria-selected', selected ? 'true' : 'false');
         tab.tabIndex = selected ? 0 : -1;
-        if (selected && focusSourceList && focusSourceList.contains(tab)) {
-          tab.focus();
+        if (!selected) return;
+        if (focusSourceList?.contains(tab)) tab.focus();
+
+        // Keep the active tab visible in every narrow strip without moving the page.
+        const strip = tab.parentElement;
+        if (strip && strip.scrollWidth > strip.clientWidth) {
+          const button = tab.getBoundingClientRect();
+          const bounds = strip.getBoundingClientRect();
+          if (button.left < bounds.left || button.right > bounds.right) {
+            strip.scrollLeft += button.left - bounds.left + (button.width - bounds.width) / 2;
+          }
         }
       });
 
@@ -1056,9 +1061,9 @@ const failureOutputDeck = buildDeck((id) => ({
     }
     if (queryLang && validLanguages.has(queryLang)) initialLang = queryLang;
 
-    selectLanguage(initialLang, null, false);
     globalLangBar?.removeAttribute('hidden');
     deckTabWraps.forEach((wrap) => wrap.removeAttribute('hidden'));
+    selectLanguage(initialLang, null, false);
 
     // 2. Interactive Directed Graph Explorer (Chapter 01)
     const explorer = pageRoot.querySelector<HTMLElement>('[data-graph-explorer]');
@@ -1570,13 +1575,14 @@ const failureOutputDeck = buildDeck((id) => ({
   .hw-sticky-bar {
     position: sticky;
     z-index: 25;
-    top: 0;
+    top: 68px;
     border-bottom: 1px solid var(--line);
     background: color-mix(in srgb, var(--ink) 95%, var(--ink-raised));
     backdrop-filter: blur(18px);
   }
   .hw-sticky-bar__inner {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   .hw-chapters {
@@ -2503,6 +2509,9 @@ const failureOutputDeck = buildDeck((id) => ({
     }
     .hw-pipeline > b {
       display: none;
+    }
+    .hw-sticky-bar {
+      top: 64px;
     }
     .hw-global-lang {
       flex-direction: column;

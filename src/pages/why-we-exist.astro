@@ -1091,8 +1091,8 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents
             Now for <em>every language.</em>
           </h2>
           <p class="why-lede">
-            We started with TypeScript and Python. With ArchUnit Everything, the family now covers
-            nine ecosystems: one way of thinking about architecture, native to each language.
+            We started with TypeScript and Python. Today, all nine libraries have stable releases.
+            Each lets you test architecture in the language and test suite you already use.
           </p>
         </div>
 
@@ -1104,14 +1104,7 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents
               style={`--accent: ${project.accent}; --delay: ${(index % 3) * 70}ms`}
               data-why-reveal
             >
-              <ProjectMark
-                monogram={project.monogram}
-                name={project.name}
-                accent={project.accent}
-                accentSoft={project.accentSoft}
-                size="small"
-                logo={project.logo}
-              />
+              <ProjectMark size="small" logo={project.logo} />
               <span class="why-lang__text">
                 <strong class="why-lang__name">{project.name}</strong>
                 <span class="why-lang__language">{project.language}</span>
@@ -1123,7 +1116,7 @@ const contactHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Agents
         <div class="why-stats" data-why-reveal>
           <div class="why-stat">
             <strong>{lifetimeLabel}</strong>
-            <span>downloads in total</span>
+            <span>reported downloads</span>
           </div>
           <div class="why-stat">
             <strong>{recentLabel}</strong>
