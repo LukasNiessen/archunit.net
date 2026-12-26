@@ -4,35 +4,25 @@ import ProjectMark from './ProjectMark.astro';
 
 interface Props {
   project: ArcUnitProject;
-  featured?: boolean;
 }
 
-const { project, featured = false } = Astro.props;
+const { project } = Astro.props;
 const href = '/' + project.slug + '/';
 const style = '--card-accent:' + project.accent + ';--card-soft:' + project.accentSoft;
 ---
 
 <a
-  class:list={['project-card', { 'project-card--featured': featured }]}
+  class="project-card"
   href={href}
   style={style}
   aria-label={'Explore ' + project.name + ' for ' + project.language}
 >
   <div class="project-card__top">
-    <ProjectMark
-      monogram={project.monogram}
-      name={project.name}
-      accent={project.accent}
-      accentSoft={project.accentSoft}
-      size={featured ? 'large' : 'medium'}
-      logo={project.logo}
-    />
-    {project.slug === 'php' && (
-      <span class:list={['status-pill', 'status-pill--' + project.status]}>
-        <span></span>
-        {project.statusLabel}
-      </span>
-    )}
+    <ProjectMark size="medium" logo={project.logo} />
+    <span class:list={['status-pill', 'status-pill--' + project.status]}>
+      <span></span>
+      {project.statusLabel} {project.release}
+    </span>
   </div>
   <div class="project-card__body">
     <span class="eyebrow">{project.language}</span>

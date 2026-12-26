@@ -3980,34 +3980,22 @@
     place-items: center;
     border: 0;
     border-radius: 22%;
-    background: color-mix(in srgb, var(--mark-soft) 78%, var(--ink-soft));
-    color: var(--mark-accent);
-    font-family: var(--mono);
-    font-weight: 760;
-    letter-spacing: -0.06em;
   }
   .project-mark--small {
     width: 36px;
     height: 36px;
     border-radius: 9px;
-    font-size: 0.68rem;
   }
   .project-mark--medium {
     width: 62px;
     height: 62px;
-    font-size: 1rem;
   }
   .project-mark--large {
     width: 74px;
     height: 74px;
     flex: 0 0 74px;
-    font-size: 1.2rem;
   }
-  .project-mark--image {
-    border: 0;
-    background: transparent;
-  }
-  .project-mark--image img {
+  .project-mark img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -4072,9 +4060,6 @@
     opacity: 1;
     transform: scale(1);
   }
-  .project-card--featured {
-    min-height: 440px;
-  }
   .project-card__top,
   .project-card__footer {
     display: flex;
@@ -4084,6 +4069,7 @@
   .project-card__body {
     position: relative;
     z-index: 1;
+    flex: 1;
     padding-block: 44px 32px;
   }
   .project-card__body .eyebrow {
@@ -4567,12 +4553,6 @@
   .project-content-section {
     border-bottom: 1px solid var(--line);
   }
-  .featured-projects {
-    display: grid;
-    margin-bottom: 16px;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-  }
   .project-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -4892,11 +4872,10 @@
     font-size: 0.73rem;
   }
   .install-command code {
-    overflow: hidden;
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--text);
     font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .install-command button {
     display: inline-flex;
@@ -5755,7 +5734,6 @@
       width: 38px;
       height: 38px;
     }
-    .featured-projects,
     .project-grid,
     .community-grid,
     .maturity-panel,
@@ -5772,8 +5750,7 @@
     .origin-grid {
       grid-template-columns: 1fr;
     }
-    .project-card,
-    .project-card--featured {
+    .project-card {
       min-height: 350px;
     }
     .principles-grid {
@@ -5823,12 +5800,6 @@
     .install-command {
       align-items: flex-start;
       flex-direction: column;
-    }
-    .install-command code {
-      overflow: visible;
-      text-overflow: initial;
-      white-space: normal;
-      word-break: break-word;
     }
     .all-contributors {
       grid-template-columns: repeat(2, 1fr);

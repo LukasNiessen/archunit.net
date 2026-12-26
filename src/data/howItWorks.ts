@@ -1,4 +1,19 @@
-export type WalkthroughLanguageId = 'typescript' | 'python' | 'rust' | 'ruby' | 'go' | 'zig';
+import { projectBySlug } from './projects';
+import { dotnet } from './walkthrough/dotnet';
+import { java } from './walkthrough/java';
+import { php } from './walkthrough/php';
+
+export type WalkthroughLanguageId =
+  'typescript' | 'python' | 'rust' | 'ruby' | 'go' | 'zig' | 'dotnet' | 'java' | 'php';
+
+export interface LibraryWalkthrough {
+  language: WalkthroughLanguage;
+  ingestion: LanguageIngestionContent;
+  resolution: LanguageResolutionContent;
+  rules: LanguageRuleExamples;
+  cycle: LanguageCycleCode;
+  test: LanguageTestBoundary;
+}
 
 export interface WalkthroughLanguage {
   id: WalkthroughLanguageId;
@@ -63,6 +78,8 @@ export interface LanguageResolutionContent {
 }
 
 export interface LanguageRuleExamples {
+  boundaryLanguage?: string;
+  cycleLanguage?: string;
   boundaryTitle: string;
   boundaryFilename: string;
   boundaryCode: string;
@@ -186,18 +203,16 @@ export const walkthroughLanguages: WalkthroughLanguage[] = [
     typingModel: 'Static',
     discoveryAnchor: 'build.zig.zon, workspaces & .archignore',
     parserEngine: 'Standard library std.zig.Ast.parse()',
-    testRunner: 'zig test & archunit.expectPasses()',
+    testRunner: 'zig build test & archunit.expectPasses()',
   },
+  dotnet.language,
+  java.language,
+  php.language,
 ];
 
-export const walkthroughLanguageById: Record<WalkthroughLanguageId, WalkthroughLanguage> = {
-  typescript: walkthroughLanguages[0]!,
-  python: walkthroughLanguages[1]!,
-  rust: walkthroughLanguages[2]!,
-  ruby: walkthroughLanguages[3]!,
-  go: walkthroughLanguages[4]!,
-  zig: walkthroughLanguages[5]!,
-};
+export const walkthroughLanguageById = Object.fromEntries(
+  walkthroughLanguages.map((lang) => [lang.id, lang]),
+) as Record<WalkthroughLanguageId, WalkthroughLanguage>;
 
 export const walkthroughChapters: WalkthroughChapter[] = [
   { id: 'core-idea', number: '01', label: 'The graph model' },
@@ -256,16 +271,32 @@ export const ecosystemComparison: EcosystemComparisonRow[] = [
       'Zero build.zig execution, C interop headers, and strict ownership lifecycles',
   },
   {
-    ecosystem: 'Java & .NET (C#)',
-    typingAndRuntime: 'Statically typed bytecode / CLR platforms',
-    discoveryBoundary: 'Compiled .class/JAR archives (Java) or .sln/.csproj solutions (.NET)',
-    syntaxAndModel: 'Bytecode class-file inspection (Java) or Roslyn syntax & project graphs (C#)',
-    frameworkReality:
-      'Spring, Jakarta EE, Maven/Gradle, ASP.NET, and multi-assembly enterprise apps',
+    ecosystem: 'C# / .NET',
+    typingAndRuntime: 'Statically typed, compiled for the CLR',
+    discoveryBoundary: 'Solution (.sln or .slnx) or project (.csproj)',
+    syntaxAndModel: 'Roslyn binds references to declarations across C# projects',
+    frameworkReality: 'ASP.NET applications, generated code and multiple assemblies',
+  },
+  {
+    ecosystem: 'Java',
+    typingAndRuntime: 'Statically typed, compiled to JVM bytecode',
+    discoveryBoundary: 'Compiled class directories and JAR archives',
+    syntaxAndModel: 'Class-file inspection without loading application classes',
+    frameworkReality: 'Maven and Gradle builds, Spring applications and multi-release JARs',
+  },
+  {
+    ecosystem: 'PHP',
+    typingAndRuntime: 'Dynamically typed with optional declarations',
+    discoveryBoundary: 'Composer autoload roots, path repositories and .archignore',
+    syntaxAndModel: 'PHP-Parser resolves names and the analyzer maps symbols to files and packages',
+    frameworkReality: 'PSR-4 namespaces, Composer packages and runtime-generated classes',
   },
 ];
 
 export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestionContent> = {
+  dotnet: dotnet.ingestion,
+  java: java.ingestion,
+  php: php.ingestion,
   typescript: {
     headline: 'Start from tsconfig.json so the compiler defines the exact project boundary.',
     plainSummary:
@@ -322,9 +353,9 @@ export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestio
       '  });',
       '}',
     ].join('\n'),
-    limitationTitle: 'Honest static boundary in TypeScript',
+    limitationTitle: 'Which imports count?',
     limitationCopy:
-      'The extractor intentionally records top-level static ImportDeclaration nodes. Computed dynamic import(expr) calls and runtime require() paths cannot be proved statically without running the app.',
+      'Static imports count by default. Set extendedDependencies: true to include re-exports, import() and require() calls with literal paths. Computed paths still depend on runtime values.',
   },
   python: {
     headline: 'Walk the directory tree, prune virtual environments, and parse with stdlib ast.',
@@ -405,9 +436,9 @@ export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestio
       },
       {
         number: '03',
-        title: 'Extract use, pub use, mod, and path references',
+        title: 'Collect declarations and paths, including macro arguments',
         plain:
-          'Parse Rust items into syntax trees and flatten nested use trees into concrete references.',
+          'Flatten nested use trees and inspect paths in attributes and macro arguments that parse as Rust.',
         technical:
           'syn parses every file without invoking rustc; inline ignore comments are matched against declaration spans.',
       },
@@ -431,12 +462,13 @@ export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestio
       '        target: format!("{}::{}@{}", target.package(), target.name(), source.identifier()),',
       '        segments: Vec::new(),',
       '    };',
+      '    let module_dir = source.path().parent().map_or_else(PathBuf::new, Path::to_path_buf);',
       '    extractor.walk_source(source.path(), source.identifier(), module, module_dir, None);',
       '}',
     ].join('\n'),
     limitationTitle: 'Honest static boundary in Rust',
     limitationCopy:
-      'Macro-generated modules and ambiguous bare paths are never guessed. Instead, ArchUnitRust records non-fatal ExtractionDiagnostic entries so you can inspect every unresolved or ambiguous reference.',
+      'ArchUnitRust reads source without expanding macros. Unknown references remain visible as diagnostics. A dependency check reports incomplete analysis if a missing or unparseable module blocks a selected path.',
   },
   ruby: {
     headline: 'Discover load paths and parse Ruby source safely with the official Prism parser.',
@@ -521,7 +553,7 @@ export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestio
         number: '03',
         title: 'Classify import flavor and ignore directives',
         plain:
-          'Tag each import as plain, aliased, blank (_), or dot (.) and attach //archunit:ignore comments.',
+          'Keep the line, column, and spelling of each import alongside its kind and any //archunit:ignore directive.',
         technical:
           'If a file has a syntax error further down in its body, the intact import header still yields usable dependency evidence.',
       },
@@ -542,10 +574,15 @@ export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestio
       '    imports := make([]ImportInfo, 0, len(parsed.Imports))',
       '    for _, spec := range parsed.Imports {',
       '        if imported, ok := importInfo(spec, directives); ok {',
+      '            position := fileSet.PositionFor(spec.Pos(), false)',
+      '            imported.Line, imported.Column = position.Line, position.Column',
       '            imports = append(imports, imported)',
       '        }',
       '    }',
-      '    return imports, parseError',
+      '    if parseError != nil {',
+      '        return imports, archerror.NewTechnicalError("parse the imports of", path, parseError)',
+      '    }',
+      '    return imports, nil',
       '}',
     ].join('\n'),
     limitationTitle: 'Honest static boundary in Go',
@@ -599,11 +636,24 @@ export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestio
       '        else null;',
       '    const recognized = kind orelse continue;',
       '',
+      '    if (index + 3 >= tree.tokens.len or tags[index + 1] != .l_paren or',
+      '        tags[index + 2] != .string_literal or tags[index + 3] != .r_paren)',
+      '    {',
+      '        try addDiagnosticOrFail(allocator, &result, strictness, error_context,',
+      '            .non_literal_operand, tokenLocation(&tree, @intCast(index)));',
+      '        continue;',
+      '    }',
       '    const raw_literal = tree.tokenSlice(@intCast(index + 2));',
       '    const decoded = try std.zig.string_literal.parseAlloc(allocator, raw_literal);',
+      '    errdefer allocator.free(decoded);',
       '    try result.references.append(allocator, .{',
       '        .target = decoded,',
-      '        .kind = classifyBuiltin(recognized, decoded),',
+      '        .kind = switch (recognized) {',
+      '            .import => importKindForTarget(decoded),',
+      '            .embedded_file => .embedded_file,',
+      '            .c_header => .c_header,',
+      '        },',
+      '        .location = tokenLocation(&tree, @intCast(index)),',
       '        .inside_test_declaration = insideTestDeclaration(&tree, index),',
       '    });',
       '}',
@@ -615,6 +665,9 @@ export const ingestionByLanguage: Record<WalkthroughLanguageId, LanguageIngestio
 };
 
 export const resolutionByLanguage: Record<WalkthroughLanguageId, LanguageResolutionContent> = {
+  dotnet: dotnet.resolution,
+  java: java.resolution,
+  php: php.resolution,
   typescript: {
     headline: 'Resolve module text inside every matching tsconfig compiler context.',
     plainSummary:
@@ -757,10 +810,12 @@ export const resolutionByLanguage: Record<WalkthroughLanguageId, LanguageResolut
       },
     ],
     edgeShapeNote:
-      'Raw graph type: Graph containing deterministically sorted Edge structs { source, target, external, import_kinds }. Non-fatal diagnostics stay attached on GraphExtraction.',
+      'Each merged edge preserves the source and target, import kinds, and reference locations. GraphExtraction also carries diagnostics that tell a rule when part of a path could not be checked.',
     filename: 'src/common/extraction/extract_graph.rs + extract_dependencies.rs',
     codeCaption: 'Abridged from ArchUnitRust: resolving references into a merged Graph',
     code: [
+      'let (dependencies, path_blockers) =',
+      '    extract_dependencies_from_sources(project, options, &sources);',
       'let mut edges = sources',
       '    .iter()',
       '    .map(|source| Edge::self_edge(source.identifier()))',
@@ -768,16 +823,21 @@ export const resolutionByLanguage: Record<WalkthroughLanguageId, LanguageResolut
       '',
       'edges.extend(dependencies.references().iter().filter_map(|reference| {',
       '    reference.target().map(|target| {',
+      '        let location = DependencyLocation::new(',
+      '            reference.line(), reference.column(), reference.kind(), reference.written(),',
+      '        );',
       '        Edge::new(',
       '            reference.source(),',
       '            target.as_str(),',
       '            target.is_external(),',
       '            [reference.kind()],',
-      '        )',
+      '        ).with_locations([location])',
       '    })',
       '}));',
       '',
-      'Ok(GraphExtraction::new(Graph::from_edges(edges), diagnostics))',
+      'Ok(GraphExtraction::new(',
+      '    Graph::from_edges(edges), dependencies.diagnostics().to_vec(), path_blockers,',
+      '))',
     ].join('\n'),
   },
   ruby: {
@@ -865,7 +925,7 @@ export const resolutionByLanguage: Record<WalkthroughLanguageId, LanguageResolut
       },
     ],
     edgeShapeNote:
-      'Raw graph type: Graph ([]Edge). Test files are never targets of external package imports because Go compiles test files only inside their own test binary.',
+      'Each edge retains the line, column, and spelling of the original import. Even when tests are included, an import points only to the non-test files that build the package.',
     filename: 'common/extraction/extract_graph.go',
     codeCaption: 'Abridged from ArchUnitGo: classifying package paths and expanding file edges',
     code: [
@@ -876,12 +936,14 @@ export const resolutionByLanguage: Record<WalkthroughLanguageId, LanguageResolut
       '    targets, external := b.targets.classify(imported.Path)',
       '    if external {',
       '        // Stdlib or third-party module: keep the exact import path as an external target.',
-      '        edges = append(edges, NewEdge(node.Identifier, imported.Path, true, imported.Kind))',
+      '        edge := NewEdge(node.Identifier, imported.Path, true, imported.Kind)',
+      '        edges = append(edges, writtenAt(edge, imported))',
       '        continue',
       '    }',
       '    // Internal Go package: a file importing the package depends on every file compiled in it.',
       '    for _, target := range targets {',
-      '        edges = append(edges, NewEdge(node.Identifier, target, false, imported.Kind))',
+      '        edge := NewEdge(node.Identifier, target, false, imported.Kind)',
+      '        edges = append(edges, writtenAt(edge, imported))',
       '    }',
       '}',
     ].join('\n'),
@@ -913,7 +975,7 @@ export const resolutionByLanguage: Record<WalkthroughLanguageId, LanguageResolut
         stage: '4 / Normalize',
         token: 'graph_normalizer.normalizeGraph()',
         summary:
-          'Adds self-edges, merges parallel endpoints, and sorts deterministically with zero memory leaks.',
+          'Adds self-edges, merges parallel endpoints, and sorts the graph into a reproducible order.',
       },
     ],
     edgeShapeNote:
@@ -930,15 +992,26 @@ export const resolutionByLanguage: Record<WalkthroughLanguageId, LanguageResolut
       '    var classified_ref = try classify(',
       '        allocator, io, project_root, source_path, reference, options, diagnostics,',
       '    );',
-      '    try references.append(allocator, classified_ref);',
+      '    references.append(allocator, classified_ref) catch {',
+      '        classified_ref.deinit(allocator);',
+      '        return error.OutOfMemory;',
+      '    };',
       '}',
       '',
+      'source.references = references.items;',
       'return graph_normalizer.normalizeGraph(allocator, sources);',
     ].join('\n'),
   },
 };
 
+const rustProject = projectBySlug.get('rust')!;
+const goProject = projectBySlug.get('go')!;
+const zigProject = projectBySlug.get('zig')!;
+
 export const rulesAndEvaluationByLanguage: Record<WalkthroughLanguageId, LanguageRuleExamples> = {
+  dotnet: dotnet.rules,
+  java: java.rules,
+  php: php.rules,
   typescript: {
     boundaryTitle: 'Boundary rule: UI must not depend on Database',
     boundaryFilename: 'architecture.test.ts',
@@ -1009,10 +1082,10 @@ export const rulesAndEvaluationByLanguage: Record<WalkthroughLanguageId, Languag
       'def test_ui_does_not_depend_on_db():',
       '    rule = (',
       '        project_files("src/")',
-      '        .in_folder("**/ui/**")',
+      '        .in_path("**/ui/**")',
       '        .should_not()',
       '        .depend_on_files()',
-      '        .in_folder("**/db/**")',
+      '        .in_path("**/db/**")',
       '        .because("UI code must not own persistence")',
       '    )',
       '    assert_passes(rule)',
@@ -1025,7 +1098,6 @@ export const rulesAndEvaluationByLanguage: Record<WalkthroughLanguageId, Languag
       'def test_src_has_no_cycles():',
       '    rule = (',
       '        project_files("src/")',
-      '        .in_folder("**/src/**")',
       '        .should()',
       '        .have_no_cycles()',
       '    )',
@@ -1055,40 +1127,15 @@ export const rulesAndEvaluationByLanguage: Record<WalkthroughLanguageId, Languag
       'return violations',
     ].join('\n'),
     emptyGuardNote:
-      'Cycle and pattern terminals call _check_empty_test() unless allow_empty_tests=True; dependency rules use per_internal_edge() to ignore external and self-edges.',
+      'Cycle and pattern checks call empty_selection() when no files match. Dependency rules can pass without checking any edges if the selector misses every file. Try a known violation to verify the selection.',
   },
   rust: {
     boundaryTitle: 'Boundary rule: API must not depend on Database',
-    boundaryFilename: 'tests/architecture.rs',
-    boundaryCode: [
-      'use archunit::{assert_passes, project_files};',
-      '',
-      '#[test]',
-      'fn api_does_not_reach_database() {',
-      '    let rule = project_files()',
-      '        .in_path("src/api/**")',
-      '        .should_not()',
-      '        .depend_on_files()',
-      '        .in_path("src/database/**");',
-      '',
-      '    assert_passes!(rule);',
-      '}',
-    ].join('\n'),
+    boundaryFilename: rustProject.codeFilename,
+    boundaryCode: rustProject.code,
     cycleTitle: 'Cycle rule: production targets must stay acyclic',
-    cycleFilename: 'tests/cycles.rs',
-    cycleCode: [
-      'use archunit::{assert_passes, project_files};',
-      '',
-      '#[test]',
-      'fn production_targets_are_cycle_free() {',
-      '    let rule = project_files()',
-      '        .in_path("src/**/*.rs")',
-      '        .should()',
-      '        .have_no_cycles();',
-      '',
-      '    assert_passes!(rule);',
-      '}',
-    ].join('\n'),
+    cycleFilename: rustProject.deepDiveFilename,
+    cycleCode: rustProject.deepDiveCode,
     evaluationCaption: 'Actual Rust evaluator: pure iterator pipeline over projected edges',
     evaluationFilename: 'src/files/assertion/depend_on_files.rs',
     evaluationCode: [
@@ -1165,94 +1212,43 @@ export const rulesAndEvaluationByLanguage: Record<WalkthroughLanguageId, Languag
   },
   go: {
     boundaryTitle: 'Boundary rule: API must not depend on Database',
-    boundaryFilename: 'architecture_test.go',
-    boundaryCode: [
-      'package architecture_test',
-      '',
-      'import (',
-      '    "testing"',
-      '    archunit "github.com/LukasNiessen/ArchUnitGo"',
-      ')',
-      '',
-      'func TestApiDoesNotTouchDatabase(t *testing.T) {',
-      '    rule := archunit.ProjectFiles(nil).',
-      '        InFolder("internal/api/**").',
-      '        ShouldNot().DependOnFiles().',
-      '        InFolder("internal/db/**")',
-      '',
-      '    archunit.AssertPasses(t, rule, nil)',
-      '}',
-    ].join('\n'),
+    boundaryFilename: goProject.codeFilename,
+    boundaryCode: goProject.code,
     cycleTitle: 'Cycle rule: internal packages must stay acyclic',
-    cycleFilename: 'cycles_test.go',
-    cycleCode: [
-      'func TestInternalPackagesAreCycleFree(t *testing.T) {',
-      '    rule := archunit.ProjectFiles(nil).',
-      '        InFolder("internal/**").',
-      '        Should().HaveNoCycles()',
-      '',
-      '    archunit.AssertPasses(t, rule, nil)',
-      '}',
-    ].join('\n'),
-    evaluationCaption: 'Actual Go evaluator: single existential walk unified by Mood.Holds()',
+    cycleFilename: goProject.deepDiveFilename,
+    cycleCode: goProject.deepDiveCode,
+    evaluationCaption: 'Go groups offending imports by source file and keeps their locations',
     evaluationFilename: 'files/assertion/gather_dependency_violations.go',
     evaluationCode: [
-      'func GatherDependencyViolations(',
-      '    files []string,',
-      '    dependencies []projection.ProjectedEdge,',
-      '    required []matching.Filter,',
-      '    mood assertion.Mood,',
-      ') []assertion.Violation {',
-      '    found := make(map[string][]string, len(files))',
-      '    for _, dep := range dependencies {',
-      '        found[dep.SourceLabel()] = append(found[dep.SourceLabel()], dep.TargetLabel())',
-      '    }',
-      '',
-      '    violations := make([]assertion.Violation, 0, len(files))',
-      '    for _, file := range files {',
-      '        if mood.Holds(len(found[file]) > 0) {',
-      '            continue',
-      '        }',
-      '        violations = append(violations, NewDependencyViolation(file, required, found[file], mood))',
-      '    }',
-      '    return violations',
+      'found := make(map[string][]string, len(files))',
+      'written := make(map[string][]extraction.Edge, len(files))',
+      'for _, dependency := range dependencies {',
+      '    source := dependency.SourceLabel()',
+      '    found[source] = append(found[source], dependency.TargetLabel())',
+      '    written[source] = append(written[source], dependency.CumulatedEdges()...)',
       '}',
+      '',
+      'violations := make([]kernel.Violation, 0, len(files))',
+      'for _, file := range files {',
+      '    if mood.Holds(len(found[file]) > 0) {',
+      '        continue',
+      '    }',
+      '    violation := NewDependencyViolation(file, required, found[file], mood)',
+      '    violation.Edges = extraction.NewGraph(written[file]...)',
+      '    violations = append(violations, violation)',
+      '}',
+      'return violations',
     ].join('\n'),
     emptyGuardNote:
       'Go resolves subject and object file populations before projection and emits EmptyTestViolation when either population is empty so renamed folders never silently turn rules green.',
   },
   zig: {
     boundaryTitle: 'Boundary rule: API must not depend on Storage',
-    boundaryFilename: 'test/boundaries.zig',
-    boundaryCode: [
-      'const std = @import("std");',
-      'const archunit = @import("archunit");',
-      '',
-      'test "api does not import storage" {',
-      '    var files = try archunit.files(std.testing.allocator, .{});',
-      '    defer files.deinit();',
-      '    var api = try files.inPath(&.{.{ .glob = "src/api/**" }});',
-      '    defer api.deinit();',
-      '',
-      '    try archunit.expectNoDependency(&api, "src/storage/**");',
-      '}',
-    ].join('\n'),
+    boundaryFilename: zigProject.deepDiveFilename,
+    boundaryCode: zigProject.deepDiveCode,
     cycleTitle: 'Cycle rule: production files must stay acyclic',
-    cycleFilename: 'test/cycles.zig',
-    cycleCode: [
-      'test "production files have no cycles" {',
-      '    var files = try archunit.files(std.testing.allocator, .{});',
-      '    defer files.deinit();',
-      '    var scope = try files.inPath(&.{.{ .glob = "src/**/*.zig" }});',
-      '    defer scope.deinit();',
-      '    var should = try scope.should();',
-      '    defer should.deinit();',
-      '    var rule = try should.haveNoCycles();',
-      '    defer rule.deinit(std.testing.allocator);',
-      '',
-      '    try archunit.expectPasses(&rule, .init(.init(std.testing.allocator, std.testing.io)));',
-      '}',
-    ].join('\n'),
+    cycleFilename: zigProject.codeFilename,
+    cycleCode: zigProject.code,
     evaluationCaption:
       'Actual Zig evaluator: binary-searched target sets with explicit allocator cleanup',
     evaluationFilename: 'src/files/assertion/depend_on_files.zig',
@@ -1269,7 +1265,10 @@ export const rulesAndEvaluationByLanguage: Record<WalkthroughLanguageId, Languag
       '        allocator, source_path, violating_edges.items, mood,',
       '    );',
       '    var violation = assertion.Violation.fromFileDependencyMove(&payload);',
-      '    try result.appendMove(allocator, &violation);',
+      '    result.appendMove(allocator, &violation) catch |failure| {',
+      '        violation.deinit(allocator);',
+      '        return failure;',
+      '    };',
       '}',
     ].join('\n'),
     emptyGuardNote:
@@ -1278,6 +1277,9 @@ export const rulesAndEvaluationByLanguage: Record<WalkthroughLanguageId, Languag
 };
 
 export const cycleCodeByLanguage: Record<WalkthroughLanguageId, LanguageCycleCode> = {
+  dotnet: dotnet.cycle,
+  java: java.cycle,
+  php: php.cycle,
   typescript: {
     headline: 'Map file labels to compact integer IDs, run Tarjan SCC, then Johnson per SCC.',
     note: 'ArchUnitTS maps string file paths to integer vertex IDs once, partitions the graph with Tarjan, skips acyclic singletons, and runs Johnson only on components containing more than one edge.',
@@ -1326,29 +1328,23 @@ export const cycleCodeByLanguage: Record<WalkthroughLanguageId, LanguageCycleCod
     ].join('\n'),
   },
   rust: {
-    headline: 'Deterministic BTreeMap adjacency guarantees identical cycle ordering on every run.',
-    note: 'ArchUnitRust stores adjacency in ordered BTreeMap/BTreeSet collections so Tarjan and Johnson always visit vertices and report cycles in reproducible lexicographical order.',
-    filename: 'src/common/projection/cycles/tarjan_scc.rs',
+    headline: 'Find a shortest cycle through every file in a loop.',
+    note: 'ArchUnitRust uses Tarjan to isolate strongly connected components. Within each one, the file rule searches breadth-first and reports shared loops once. The lower-level project_cycles API still offers full enumeration with Johnson’s algorithm.',
+    filename: 'src/common/projection/cycles/shortest_cycles.rs',
     code: [
-      'fn visit(&mut self, vertex: usize) {',
-      '    self.index_vertex(vertex);',
+      'pub(crate) fn shortest_cycles(adjacency: &Adjacency) -> Vec<Vec<usize>> {',
+      '    let adjacency = without_self_loops(adjacency);',
+      '    let mut cycles = BTreeSet::new();',
       '',
-      '    for neighbour in self.neighbours(vertex) {',
-      '        if !self.indices.contains_key(&neighbour) {',
-      '            self.visit(neighbour);',
-      '            if let Some(low) = self.lowlinks.get(&neighbour).copied() {',
-      '                self.lower_lowlink(vertex, low);',
-      '            }',
-      '        } else if self.on_stack.contains(&neighbour) {',
-      '            if let Some(idx) = self.indices.get(&neighbour).copied() {',
-      '                self.lower_lowlink(vertex, idx);',
-      '            }',
+      '    for component in tarjan_scc(&adjacency, adjacency.keys().copied()) {',
+      '        if component.len() > 1 {',
+      '            cycles.extend(ComponentSearch::new(&adjacency, component).shortest_cycles());',
       '        }',
       '    }',
       '',
-      '    if self.lowlinks.get(&vertex) == self.indices.get(&vertex) {',
-      '        self.extract_component(vertex);',
-      '    }',
+      '    let mut cycles = cycles.into_iter().collect::<Vec<_>>();',
+      '    cycles.sort_by_key(Vec::len);',
+      '    cycles',
       '}',
     ].join('\n'),
   },
@@ -1374,8 +1370,8 @@ export const cycleCodeByLanguage: Record<WalkthroughLanguageId, LanguageCycleCod
     ].join('\n'),
   },
   go: {
-    headline: 'Single-pass Tarjan SCC + bounded Johnson circuit search.',
-    note: 'ArchUnitGo runs Tarjan over sorted labels and passes each component into johnsonCircuits with an optional report limit, protecting CI from combinatorial explosion in dense cliques.',
+    headline: 'Find connected components, then enumerate their circuits.',
+    note: 'ArchUnitGo uses Tarjan to group mutually reachable files. ProjectCircuits runs Johnson’s search inside each group and lets callers limit the number of cycles in a report.',
     filename: 'common/projection/cycles/tarjan_scc.go + johnson_circuits.go',
     code: [
       'func (s *tarjanSearch) visit(label string) {',
@@ -1401,7 +1397,7 @@ export const cycleCodeByLanguage: Record<WalkthroughLanguageId, LanguageCycleCod
   },
   zig: {
     headline: 'Iterative Tarjan SCC using an explicit heap stack so deep chains never overflow.',
-    note: 'ArchUnitZig eliminates call-stack recursion completely: Tarjan runs with an explicit ArrayList(Frame), and every allocation path is verified leak-free under Zig’s checkAllAllocationFailures.',
+    note: 'ArchUnitZig stores the current vertex and next neighbor in each frame. A child frame takes the place of a recursive call, and popping the frame propagates the lowlink to its parent.',
     filename: 'src/common/projection/cycles/tarjan.zig',
     code: [
       'while (frames.items.len != 0) {',
@@ -1415,7 +1411,27 @@ export const cycleCodeByLanguage: Record<WalkthroughLanguageId, LanguageCycleCod
       '        on_stack[vertex] = true;',
       '        frames.items[frame_index].entered = true;',
       '    }',
-      '    // Advance neighbours iteratively; push child Frame or update lowlink on back-edge.',
+      '    var descended = false;',
+      '    const neighbours = adjacency.neighbours(vertex);',
+      '    while (frames.items[frame_index].next_neighbour < neighbours.len) {',
+      '        const neighbour = neighbours[frames.items[frame_index].next_neighbour];',
+      '        frames.items[frame_index].next_neighbour += 1;',
+      '        if (neighbour < lower_bound) continue;',
+      '        if (indices[neighbour] == unvisited) {',
+      '            try frames.append(allocator, .{ .vertex = neighbour, .parent = vertex });',
+      '            descended = true;',
+      '            break;',
+      '        }',
+      '        if (on_stack[neighbour]) {',
+      '            lowlinks[vertex] = @min(lowlinks[vertex], indices[neighbour]);',
+      '        }',
+      '    }',
+      '    if (descended) continue;',
+      '',
+      '    const finished = frames.pop().?;',
+      '    if (finished.parent) |parent| {',
+      '        lowlinks[parent] = @min(lowlinks[parent], lowlinks[finished.vertex]);',
+      '    }',
       '    if (lowlinks[finished.vertex] == indices[finished.vertex]) {',
       '        try extractComponent(allocator, &components, &vertex_stack, on_stack, finished.vertex);',
       '    }',
@@ -1425,6 +1441,9 @@ export const cycleCodeByLanguage: Record<WalkthroughLanguageId, LanguageCycleCod
 };
 
 export const testBoundaryByLanguage: Record<WalkthroughLanguageId, LanguageTestBoundary> = {
+  dotnet: dotnet.test,
+  java: java.test,
+  php: php.test,
   typescript: {
     runnerSummary:
       'rule.check() resolves Promise<Violation[]>. Jest, Vitest, and Jasmine adapters turn non-empty findings into formatted matcher failures via toPassAsync().',
@@ -1467,24 +1486,37 @@ export const testBoundaryByLanguage: Record<WalkthroughLanguageId, LanguageTestB
   },
   rust: {
     runnerSummary:
-      'rule.check_with(&options) returns Result<Vec<Violation>, ArchUnitError>. assert_passes!(rule) formats violations through ResultFactory inside ordinary cargo test runs.',
+      'assert_passes! checks a rule and passes its description to ResultFactory. The failure explains the rule and points to the exact reference to change.',
     filename: 'src/testing/assert_passes.rs',
     code: [
-      'pub fn evaluate_assertion<R: Checkable + ?Sized>(',
+      'fn evaluate_assertion_with_options<R>(',
       '    rule: &R,',
       '    check_options: &CheckOptions,',
-      ') -> TestResult {',
+      '    result_options: &TestResultOptions,',
+      ') -> TestResult',
+      'where',
+      '    R: Checkable + ?Sized,',
+      '{',
       '    match rule.check_with(check_options) {',
-      '        Ok(violations) => ResultFactory::from_violations(&violations),',
-      '        Err(error) => ResultFactory::from_error(&error),',
+      '        Ok(violations) => ResultFactory::from_described_violations(',
+      '            rule.rule_description().as_ref(),',
+      '            &violations,',
+      '            result_options,',
+      '        ),',
+      '        Err(error) => ResultFactory::from_error_with_options(&error, result_options),',
       '    }',
       '}',
     ].join('\n'),
     sampleFailure: [
-      "thread 'api_does_not_reach_database' panicked:",
       'Found 1 architecture violation:',
-      '  1. src/api/handler.rs -> src/database/pool.rs [use]',
-      '     files in path "src/api/**" should not depend on "src/database/**"',
+      '',
+      "Rule:     files in path 'src/api/**' should not depend on files in path 'src/database/**'",
+      'Because:  handlers must go through the application layer',
+      "Compiled: 'src/api/**' = /\\A(?:src/api(?:/.*)?)\\z/",
+      "          'src/database/**' = /\\A(?:src/database(?:/.*)?)\\z/",
+      '',
+      "  1. File 'src/api/handler.rs' depends on forbidden file 'src/database/pool.rs'.",
+      '     src/api/handler.rs:1:19 -> src/database/pool.rs   crate::database::pool::get',
     ].join('\n'),
   },
   ruby: {
@@ -1512,48 +1544,56 @@ export const testBoundaryByLanguage: Record<WalkthroughLanguageId, LanguageTestB
   },
   go: {
     runnerSummary:
-      'rule.Check(opts) returns ([]Violation, error). AssertPasses accepts any TestingT (*testing.T, *testing.B, Ginkgo) and calls t.Error so all failing rules report in one run.',
+      'AssertPasses reports a failed rule through t.Error. The report includes the reason from Because(), the offending import, and its location. Other tests can continue running.',
     filename: 'archtest/assert_passes.go',
     code: [
       'func AssertPasses(t TestingT, rule fluentapi.Checkable, options *AssertOptions) {',
       '    if marked, ok := t.(helper); ok {',
       '        marked.Helper()',
       '    }',
-      '    violations, err := rule.Check(&options.WithDefaults().Check)',
-      '    if err != nil {',
-      '        t.Error("the rule could not be checked: " + err.Error())',
-      '        return',
-      '    }',
-      '    if len(violations) > 0 {',
-      '        t.Error(formatReport(rule, violations))',
+      '    if failure, _ := judge(rule, options, true); failure != "" {',
+      '        t.Error(failure)',
       '    }',
       '}',
     ].join('\n'),
     sampleFailure: [
-      '--- FAIL: TestApiDoesNotTouchDatabase (0.04s)',
-      '    project files in folder "internal/api/**", should not depend on "internal/db/**"',
-      '    1 violation:',
-      '      1. internal/api/handler.go -> internal/db/conn.go',
+      '--- FAIL: TestApiDoesNotTouchDatabase (0.03s)',
+      '    architecture_test.go:15:',
+      '        Rule:     project files, path without filename matches "internal/api/**", should not, depend on files, path without filename matches "internal/db/**"',
+      '        Because:  the service layer checks permissions before database access',
+      '        Compiled: "internal/api/**" = /^(?:internal/api(?:/.*)?)$/',
+      '                  "internal/db/**" = /^(?:internal/db(?:/.*)?)$/',
+      '',
+      '        1 violation:',
+      '          1. internal/api/handler.go:3:8 → internal/db/conn.go   import "example.com/app/internal/db"',
     ].join('\n'),
   },
   zig: {
     runnerSummary:
-      'rule.check(opts) returns an owned ViolationList. expectPasses prints structured diagnostics and returns error.ArchitectureViolation natively inside zig test.',
+      'expectPasses checks the rule, reports each offending import, and returns error.ArchitectureViolation. The test helper releases the violation list and description on every exit path.',
     filename: 'src/testing/native.zig',
     code: [
-      'pub inline fn expectPasses(rule: anytype, options: AssertionOptions) anyerror!void {',
+      'fn expectPassesImpl(rule: anytype, options: AssertionOptions) anyerror!void {',
       '    var violations = try rule.check(options.check);',
       '    defer violations.deinit(options.check.allocator);',
       '    const sentence = try rule.description(options.check.allocator);',
       '    defer options.check.allocator.free(sentence);',
-      '',
-      '    return enforceResult(violations.items(), sentence, options);',
+      '    return enforceResult(',
+      '        &.{.{ .violations = violations.items(), .rule_sentence = sentence }},',
+      '        sentence,',
+      '        options,',
+      '    );',
       '}',
     ].join('\n'),
     sampleFailure: [
-      'error: ArchitectureViolation',
-      '  rule: project files in path "src/api/**" should not depend on "src/storage/**"',
-      '  1. src/api/handler.zig -> src/storage/store.zig (@import, line 4)',
+      'Architecture rule failed with 1 violation:',
+      '',
+      '1. File dependency violation',
+      '   Rule: project files, in path "src/api/**", should not depend on files, in path "src/storage/**"',
+      '   File: src/api/handler.zig',
+      '   Reason: depends on forbidden internal files',
+      '   Imports:',
+      '     - src/api/handler.zig:1:12 -> src/storage/store.zig [zig_file]',
     ].join('\n'),
   },
 };
