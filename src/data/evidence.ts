@@ -52,6 +52,20 @@ export const teamEvidence: TeamEvidence[] = [
     duration: '0:59',
   },
   {
+    slug: 'google',
+    company: 'Google',
+    evidence: 'On camera · module boundaries as a gate',
+    claim: 'Google engineers: a prompt is just advice.',
+    summary:
+      'Why not just put the rule in the prompt? Google engineers answer that in their playbook for agents in production: deterministic gates the model can’t negotiate with. The code must compile, respect module boundaries and pass every unit test, and the agent may never edit the gates.',
+    quote:
+      'Prompting the model to be careful won’t actually save you here, because a prompt is just advice.',
+    speaker: 'Google Cloud Tech',
+    source: 'How Google engineers build AI agents in production, November 2026',
+    youtubeId: '8CluHlbZ_kI',
+    duration: '0:50',
+  },
+  {
     slug: 'shopify',
     company: 'Shopify',
     evidence: 'On camera · checks in the PR workflow',
@@ -117,20 +131,6 @@ export const teamEvidence: TeamEvidence[] = [
     source: 'AI Engineer Code, November 2026',
     youtubeId: 'fTXI-u4beQc',
     duration: '0:47',
-  },
-  {
-    slug: 'google',
-    company: 'Google',
-    evidence: 'A playbook · not Google’s monorepo',
-    claim: 'Google engineers: a prompt is just advice.',
-    summary:
-      'Their playbook for agents in production puts deterministic gates around the agent. The code must compile, respect module boundaries and pass every unit test, and the agent may never edit the gates. It is a blueprint, not a description of Google’s own codebase.',
-    quote:
-      'Prompting the model to be careful won’t actually save you here, because a prompt is just advice.',
-    speaker: 'Google Cloud Tech',
-    source: 'How Google engineers build AI agents in production, November 2026',
-    youtubeId: '8CluHlbZ_kI',
-    duration: '0:50',
   },
   {
     slug: 'anthropic',
