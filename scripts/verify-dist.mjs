@@ -31,6 +31,7 @@ const routes = [
   'status',
   'why-architecture-tests',
   'why-we-exist',
+  'who-uses-archunit',
   'research',
   'research/death-by-a-thousand-imports',
   'how-archunit-works',
