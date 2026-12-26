@@ -9,6 +9,7 @@
 - Cross-language extraction deep dive: https://www.archunit.net/how-archunit-works/cross-language-extraction/
 - Why architecture tests: https://www.archunit.net/why-architecture-tests/
 - Why we exist: https://www.archunit.net/why-we-exist/
+- Who uses ArchUnit: https://www.archunit.net/who-uses-archunit/
 - Research: https://www.archunit.net/research/
 - Study, Death by a Thousand Imports (agents and architecture tests): https://www.archunit.net/research/death-by-a-thousand-imports/
 - Study PDF: https://www.archunit.net/research/death-by-a-thousand-imports.pdf

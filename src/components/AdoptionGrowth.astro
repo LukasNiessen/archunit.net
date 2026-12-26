@@ -1,0 +1,627 @@
+---
+/**
+ * How public adoption grew: an area chart of public repositories with an ArchUnit architecture
+ * test, by the month of their first test, then the count per library. The plot is a stretched
+ * SVG; labels, markers and the hover readout are HTML placed by percentage, so text keeps its size
+ * at every width. A table view carries every value without hovering.
+ */
+import ProjectMark from '@components/ProjectMark.astro';
+import { adoptersSnapshot, adoptionGrowth, adoptionTotals, libraryAdoption } from '@data/adopters';
+import { projectBySlug } from '@data/projects';
+
+const width = 1000;
+const height = 360;
+const yMax = 170;
+const ticks = [50, 100, 150];
+const number = new Intl.NumberFormat('en-US');
+const shortMonth = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const longMonth = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const toDate = (month: string) => new Date(month + '-01T00:00:00Z');
+const round = (value: number) => Math.round(value * 10) / 10;
+const yFor = (total: number) => height - (total / yMax) * height;
+const percentX = (x: number) => round((x / width) * 100);
+const percentY = (y: number) => round((y / height) * 100);
+
+const last = adoptionGrowth.length - 1;
+const points = adoptionGrowth.map((entry, index) => ({
+  ...entry,
+  x: (index / last) * width,
+  y: yFor(entry.total),
+  short: shortMonth.format(toDate(entry.month)),
+  long: longMonth.format(toDate(entry.month)),
+}));
+const first = points[0]!;
+const final = points[last]!;
+
+// Monotone cubic interpolation, the curve d3 calls curveMonotoneX: smooth, but it never
+// overshoots, so a month without new repositories stays flat and the line never dips.
+const secant = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  (b.y - a.y) / (b.x - a.x);
+const tangents = points.map((point, index) => {
+  const previous = points[index - 1];
+  const next = points[index + 1];
+  if (!previous || !next) return 0;
+  const before = secant(previous, point);
+  const after = secant(point, next);
+  const blended =
+    (before * (next.x - point.x) + after * (point.x - previous.x)) / (next.x - previous.x);
+  return (
+    (Math.sign(before) + Math.sign(after)) *
+    Math.min(Math.abs(before), Math.abs(after), 0.5 * Math.abs(blended))
+  );
+});
+tangents[0] = (3 * secant(first, points[1]!) - tangents[1]!) / 2;
+tangents[last] = (3 * secant(points[last - 1]!, final) - tangents[last - 1]!) / 2;
+
+let line = `M${round(first.x)},${round(first.y)}`;
+for (let index = 0; index < last; index += 1) {
+  const from = points[index]!;
+  const to = points[index + 1]!;
+  const third = (to.x - from.x) / 3;
+  line += ` C${round(from.x + third)},${round(from.y + third * tangents[index]!)} ${round(to.x - third)},${round(to.y - third * tangents[index + 1]!)} ${round(to.x)},${round(to.y)}`;
+}
+const area = `${line} L${width},${height} L0,${height} Z`;
+
+const axisMonths = [0, 3, 6, 9, 12, last].map((index) => ({
+  label: points[index]!.short,
+  left: percentX(points[index]!.x),
+  align: index === 0 ? 'start' : index === last ? 'end' : 'middle',
+  minor: index !== 0 && index !== last && index !== 6,
+}));
+const readout = points.map((point, index) => ({
+  x: percentX(point.x),
+  y: percentY(point.y),
+  total: point.total,
+  detail: `${point.added} new in ${point.long}${index === last ? ', so far' : ''}`,
+}));
+const breakdownNote = `The breakdown counts all ${adoptionTotals.publicRepositories} public repositories found: the ${final.total} in the chart plus ${adoptionTotals.dependencyOnly} that list a library as a dependency without a test file. A repository that uses two libraries counts once for each.`;
+const summary = `Area chart. Public repositories with an ArchUnit architecture test grew from ${first.total} in ${first.long} to ${final.total} in ${final.long}.`;
+---
+
+<div class="growth">
+  <figure class="growth-chart" data-growth data-points={JSON.stringify(readout)}>
+    <div class="growth-chart__plot" tabindex="0" role="img" aria-label={summary}>
+      <svg
+        class="growth-chart__layer"
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {ticks.map((tick) => (
+          <line
+            class="growth-chart__grid"
+            x1="0"
+            x2={width}
+            y1={round(yFor(tick))}
+            y2={round(yFor(tick))}
+            vector-effect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+      <svg
+        class="growth-chart__layer growth-chart__svg"
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <linearGradient id="growth-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" class="growth-chart__fill-top"></stop>
+            <stop offset="100%" class="growth-chart__fill-bottom"></stop>
+          </linearGradient>
+        </defs>
+        <path class="growth-chart__area" d={area} fill="url(#growth-fill)"></path>
+        <path class="growth-chart__line" d={line} vector-effect="non-scaling-stroke"></path>
+      </svg>
+      {ticks.map((tick) => (
+        <span class="growth-chart__tick" style={`top:${percentY(yFor(tick))}%`} aria-hidden="true">
+          {tick}
+        </span>
+      ))}
+      <span
+        class="growth-chart__dot growth-chart__dot--start"
+        style={`left:${percentX(first.x)}%;top:${percentY(first.y)}%`}
+        aria-hidden="true"
+      ></span>
+      <span class="growth-chart__start" aria-hidden="true">
+        The first<span class="growth-chart__start-month">, {first.long}</span>
+      </span>
+      <span
+        class="growth-chart__dot growth-chart__dot--end"
+        style={`left:${percentX(final.x)}%;top:${percentY(final.y)}%`}
+        aria-hidden="true"
+      ></span>
+      <span
+        class="growth-chart__end"
+        style={`left:${percentX(final.x)}%;top:${percentY(final.y)}%`}
+        aria-hidden="true"
+      >
+        {final.total}
+      </span>
+      <span class="growth-chart__crosshair" aria-hidden="true"></span>
+      <span class="growth-chart__dot growth-chart__dot--hover" aria-hidden="true"></span>
+      <span class="growth-chart__tooltip" aria-hidden="true">
+        <span class="growth-chart__value">
+          <strong></strong> repositories
+        </span>
+        <span class="growth-chart__detail"></span>
+      </span>
+    </div>
+    <div class="growth-chart__axis" aria-hidden="true">
+      {axisMonths.map((month) => (
+        <span
+          class:list={[
+            'growth-chart__month',
+            'growth-chart__month--' + month.align,
+            { 'growth-chart__month--minor': month.minor },
+          ]}
+          style={`left:${month.left}%`}
+        >
+          {month.label}
+        </span>
+      ))}
+    </div>
+    <figcaption>
+      Running total of public GitHub repositories by the month of their first ArchUnit architecture
+      test, checked on {adoptersSnapshot.reviewedOnLabel}. Only repositories that still use a
+      library are counted.
+    </figcaption>
+  </figure>
+
+  <details class="growth-data">
+    <summary>Show the monthly numbers</summary>
+    <table>
+      <caption class="sr-only">
+        Public repositories with a dated first ArchUnit architecture test, by month
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          <th scope="col">New</th>
+          <th scope="col">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {points.map((point) => (
+          <tr>
+            <th scope="row">{point.long}</th>
+            <td>{point.added}</td>
+            <td>{point.total}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+
+  <div class="growth-libraries">
+    <p class="eyebrow">Public repositories by library</p>
+    <ul>
+      {libraryAdoption.map((library) => {
+        const project = projectBySlug.get(library.slug)!;
+        return (
+          <li>
+            <a href={'/' + library.slug + '/'}>
+              <ProjectMark
+                monogram={project.monogram}
+                name={project.name}
+                accent={project.accent}
+                accentSoft={project.accentSoft}
+                size="small"
+                logo={project.logo}
+              />
+              <strong>{number.format(library.repositories)}</strong>
+              <span>{library.name}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    <p class="growth-note">{breakdownNote}</p>
+  </div>
+</div>
+
+<script>
+  type ReadoutPoint = { x: number; y: number; total: number; detail: string };
+
+  document.querySelectorAll<HTMLElement>('[data-growth]').forEach((chart) => {
+    const plot = chart.querySelector<HTMLElement>('.growth-chart__plot');
+    const crosshair = chart.querySelector<HTMLElement>('.growth-chart__crosshair');
+    const marker = chart.querySelector<HTMLElement>('.growth-chart__dot--hover');
+    const tooltip = chart.querySelector<HTMLElement>('.growth-chart__tooltip');
+    const value = tooltip?.querySelector<HTMLElement>('strong');
+    const detail = tooltip?.querySelector<HTMLElement>('.growth-chart__detail');
+    const points = JSON.parse(chart.dataset.points ?? '[]') as ReadoutPoint[];
+    if (!plot || !crosshair || !marker || !tooltip || !value || !detail || !points.length) return;
+
+    const format = new Intl.NumberFormat('en-US');
+    let index = points.length - 1;
+
+    const show = (next: number) => {
+      index = Math.max(0, Math.min(points.length - 1, next));
+      const point = points[index];
+      if (!point) return;
+      crosshair.style.left = `${point.x}%`;
+      marker.style.left = `${point.x}%`;
+      marker.style.top = `${point.y}%`;
+      tooltip.style.left = `${point.x}%`;
+      tooltip.style.top = `${point.y}%`;
+      tooltip.dataset.align = point.x > 76 ? 'end' : point.x < 24 ? 'start' : 'middle';
+      tooltip.dataset.place = point.y < 38 ? 'below' : 'above';
+      value.textContent = format.format(point.total);
+      detail.textContent = point.detail;
+      plot.classList.add('is-active');
+    };
+    const hide = () => plot.classList.remove('is-active');
+    const fromPointer = (event: PointerEvent) => {
+      const bounds = plot.getBoundingClientRect();
+      const ratio = (event.clientX - bounds.left) / bounds.width;
+      show(Math.round(ratio * (points.length - 1)));
+    };
+
+    plot.addEventListener('pointermove', fromPointer);
+    plot.addEventListener('pointerdown', fromPointer);
+    plot.addEventListener('pointerleave', hide);
+    plot.addEventListener('focus', () => show(index));
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', (event) => {
+      const moves: Record<string, number> = {
+        ArrowLeft: index - 1,
+        ArrowRight: index + 1,
+        Home: 0,
+        End: points.length - 1,
+      };
+      const next = moves[event.key];
+      if (next !== undefined) {
+        event.preventDefault();
+        show(next);
+      } else if (event.key === 'Escape') {
+        hide();
+      }
+    });
+  });
+</script>
+
+<style>
+  .growth {
+    --growth-surface: var(--section-deep);
+  }
+
+  /* ---------- The plot ---------- */
+  .growth-chart__plot {
+    position: relative;
+    height: clamp(230px, 30vw, 380px);
+    border-bottom: 1px solid var(--line-strong);
+    outline-offset: 10px;
+    touch-action: pan-y;
+  }
+  .growth-chart__layer {
+    position: absolute;
+    display: block;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+  }
+  .growth-chart__fill-top {
+    stop-color: var(--lime);
+    stop-opacity: 0.32;
+  }
+  :global([data-theme='light']) .growth-chart__fill-top {
+    stop-opacity: 0.24;
+  }
+  .growth-chart__fill-bottom {
+    stop-color: var(--lime);
+    stop-opacity: 0;
+  }
+  .growth-chart__grid {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .growth-chart__line {
+    fill: none;
+    stroke: var(--lime);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+  .growth-chart__tick {
+    position: absolute;
+    left: 0;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transform: translateY(calc(-100% - 6px));
+  }
+
+  /* ---------- Markers and direct labels ---------- */
+  .growth-chart__dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 0 2px var(--growth-surface);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+  .growth-chart__start {
+    position: absolute;
+    bottom: 18px;
+    left: 18px;
+    color: var(--muted-bright);
+    font-size: 0.76rem;
+    line-height: 1.3;
+  }
+  .growth-chart__end {
+    position: absolute;
+    color: var(--text);
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    pointer-events: none;
+    transform: translate(calc(-100% - 16px), calc(-100% - 6px));
+    transition: opacity 240ms ease;
+  }
+
+  /* ---------- Hover and keyboard readout ---------- */
+  .growth-chart__crosshair {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line-strong);
+    pointer-events: none;
+    transform: translateX(-0.5px);
+  }
+  .growth-chart__crosshair,
+  .growth-chart__dot--hover,
+  .growth-chart__tooltip {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+  .growth-chart__plot.is-active .growth-chart__crosshair,
+  .growth-chart__plot.is-active .growth-chart__dot--hover,
+  .growth-chart__plot.is-active .growth-chart__tooltip {
+    opacity: 1;
+  }
+  .growth-chart__plot.is-active .growth-chart__end {
+    opacity: 0;
+  }
+  .growth-chart__tooltip {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    width: max-content;
+    max-width: 240px;
+    padding: 9px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--ink-raised);
+    color: var(--muted-bright);
+    font-size: 0.76rem;
+    line-height: 1.4;
+    pointer-events: none;
+    gap: 2px;
+    --tip-x: -50%;
+    --tip-y: calc(-100% - 16px);
+    transform: translate(var(--tip-x), var(--tip-y));
+  }
+  /* Near either edge the readout opens inward, so it never leaves the plot. */
+  .growth-chart__tooltip[data-align='start'] {
+    --tip-x: 0px;
+  }
+  .growth-chart__tooltip[data-align='end'] {
+    --tip-x: -100%;
+  }
+  .growth-chart__tooltip[data-place='below'] {
+    --tip-y: 16px;
+  }
+  .growth-chart__value strong {
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 650;
+  }
+  .growth-chart__detail {
+    color: var(--muted);
+  }
+
+  /* ---------- Axis and caption ---------- */
+  .growth-chart__axis {
+    position: relative;
+    height: 18px;
+    margin-top: 12px;
+  }
+  .growth-chart__month {
+    position: absolute;
+    top: 0;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+  .growth-chart__month--start {
+    transform: none;
+  }
+  .growth-chart__month--end {
+    transform: translateX(-100%);
+  }
+  .growth-chart figcaption {
+    max-width: 680px;
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+
+  /* ---------- Table view ---------- */
+  .growth-data {
+    margin-top: 10px;
+    font-size: 0.84rem;
+  }
+  .growth-data summary {
+    width: max-content;
+    color: var(--muted-bright);
+    cursor: pointer;
+  }
+  .growth-data summary:hover {
+    color: var(--text);
+  }
+  .growth-data table {
+    width: min(100%, 420px);
+    margin-top: 14px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .growth-data th,
+  .growth-data td {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+    text-align: right;
+  }
+  .growth-data th:first-child {
+    color: var(--muted-bright);
+    text-align: left;
+  }
+  .growth-data thead th {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  /* ---------- Per-library counts ---------- */
+  .growth-libraries {
+    margin-top: clamp(48px, 6vw, 80px);
+  }
+  .growth-libraries ul {
+    display: grid;
+    margin-top: 18px;
+    border-block: 1px solid var(--line);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    list-style: none;
+  }
+  .growth-libraries li + li {
+    border-left: 1px solid var(--line);
+  }
+  .growth-libraries a {
+    display: grid;
+    align-items: center;
+    padding: 22px 20px;
+    color: inherit;
+    column-gap: 14px;
+    grid-template-areas:
+      'mark count'
+      'mark name';
+    grid-template-columns: auto minmax(0, 1fr);
+    text-decoration: none;
+  }
+  .growth-libraries li:first-child a {
+    padding-left: 0;
+  }
+  .growth-libraries a > :global(.project-mark) {
+    grid-area: mark;
+  }
+  .growth-libraries strong {
+    color: var(--text);
+    font-size: 1.7rem;
+    font-weight: 600;
+    grid-area: count;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .growth-libraries a > span:last-child {
+    color: var(--muted-bright);
+    font-size: 0.8rem;
+    grid-area: name;
+    overflow-wrap: anywhere;
+  }
+  .growth-libraries a:hover > span:last-child {
+    color: var(--lime);
+  }
+  .growth-note {
+    max-width: 720px;
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+
+  /* ---------- The line draws itself in once, when the chart scrolls into view ----------
+     The site's reveal marks a block with data-fx and adds .is-in when it arrives; .is-in stays.
+     The animations only fill backwards, so afterwards the hover styles apply as usual. */
+  :global(.fx-reveal) .growth[data-fx]:not(.is-in) .growth-chart__svg {
+    clip-path: inset(0 100% 0 0);
+  }
+  :global(.fx-reveal) .growth[data-fx]:not(.is-in) .growth-chart__dot--end,
+  :global(.fx-reveal) .growth[data-fx]:not(.is-in) .growth-chart__end {
+    opacity: 0;
+  }
+  .growth.is-in .growth-chart__svg {
+    animation: adoption-growth-draw 1700ms cubic-bezier(0.35, 0.7, 0.2, 1) 200ms backwards;
+  }
+  .growth.is-in .growth-chart__dot--end,
+  .growth.is-in .growth-chart__end {
+    animation: adoption-growth-fade 420ms ease 1650ms backwards;
+  }
+  @keyframes adoption-growth-draw {
+    from {
+      clip-path: inset(-12px 100% -12px -12px);
+    }
+    to {
+      clip-path: inset(-12px);
+    }
+  }
+  @keyframes adoption-growth-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .growth-libraries ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .growth-libraries li + li {
+      border-top: 1px solid var(--line);
+      border-left: 0;
+    }
+    .growth-libraries a,
+    .growth-libraries li:first-child a {
+      padding: 14px 0;
+      grid-template-areas: 'mark name count';
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .growth-libraries strong {
+      font-size: 1.3rem;
+    }
+    .growth-libraries a > span:last-child {
+      font-size: 0.9rem;
+    }
+  }
+  @media (max-width: 640px) {
+    .growth-chart__month--minor {
+      display: none;
+    }
+    .growth-chart__start {
+      bottom: 14px;
+      left: 14px;
+    }
+    .growth-chart__start-month {
+      display: none;
+    }
+  }
+</style>

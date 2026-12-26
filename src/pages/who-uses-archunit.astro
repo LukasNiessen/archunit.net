@@ -1,0 +1,237 @@
+---
+import AdoptionGrowth from '@components/AdoptionGrowth.astro';
+import ConversionBand from '@components/ConversionBand.astro';
+import SectionHeading from '@components/SectionHeading.astro';
+import { adopters, adoptersSnapshot, adoptionGrowth } from '@data/adopters';
+import { contactEmail } from '@data/contributors';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+const latest = adoptionGrowth[adoptionGrowth.length - 1]!;
+const latestMonth = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(
+  new Date(latest.month + '-01T00:00:00Z'),
+);
+const description = `Companies, public bodies, research labs and open-source communities that use ArchUnit in their public code. Compiled in ${adoptersSnapshot.compiled}.`;
+const issueHref = 'https://github.com/LukasNiessen/archunit.net/issues/new';
+const listingHref = `mailto:${contactEmail}?subject=${encodeURIComponent('Who uses ArchUnit listing')}`;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Who uses ArchUnit',
+  description,
+  url: 'https://www.archunit.net/who-uses-archunit/',
+  dateModified: adoptersSnapshot.reviewedOn,
+  publisher: { '@type': 'Organization', name: 'ArchUnit' },
+};
+---
+
+<BaseLayout
+  title="Who uses ArchUnit"
+  description={description}
+  canonicalPath="/who-uses-archunit/"
+  schema={schema}
+>
+  <section class="page-hero">
+    <div class="shell">
+      <p class="hero-kicker">Adopters</p>
+      <h1>
+        Who uses <em>ArchUnit.</em>
+      </h1>
+      <div class="page-hero__copy">
+        <p>
+          Companies, public bodies, research labs and open-source communities run ArchUnit in their
+          test suites to keep their architecture from eroding.
+        </p>
+        <p>
+          Below is how public use has grown, and a selection of organizations whose public
+          repositories use it. Each one links to the code, so you can check for yourself.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="growth-section" aria-label="Public adoption">
+    <div class="shell">
+      <SectionHeading
+        eyebrow="Public adoption"
+        title={`From one repository to ${latest.total}.`}
+        accent={1}
+        copy={`Public GitHub repositories with an ArchUnit architecture test, by the month of their first test. ${latest.added} added theirs in ${latestMonth} alone.`}
+      />
+      <AdoptionGrowth />
+    </div>
+  </section>
+
+  <section class="adopters-section" aria-labelledby="adopters-title">
+    <div class="shell">
+      <h2 id="adopters-title" class="adopters-title">
+        Organizations whose public repositories use ArchUnit
+      </h2>
+      <ul class="adopters-grid">
+        {adopters.map((adopter) => (
+          <li class="adopter">
+            <h3>{adopter.name}</h3>
+            <p class="adopter__about">{adopter.about}</p>
+            <p class="adopter__meta">
+              <span>{adopter.country}</span>
+              <span>{adopter.libraries.join(', ')}</span>
+            </p>
+            <p class="adopter__repo">
+              <a href={'https://github.com/' + adopter.repo} target="_blank" rel="noreferrer">
+                {adopter.repo}
+                <span aria-hidden="true"> ↗</span>
+              </a>
+              {adopter.moreRepos ? <span>+{adopter.moreRepos} more</span> : null}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <div class="adopters-after">
+        <p class="adopters-more">…and many more.</p>
+        <div>
+          <p class="adopters-private">
+            This list only covers public repositories. ArchUnit also has strong enterprise adoption
+            in private codebases.
+          </p>
+          <p class="adopters-note">
+            Compiled in {adoptersSnapshot.compiled}. A listing does not imply endorsement, and each
+            name belongs to its owner. To be added or removed,{' '}
+            <a href={issueHref} target="_blank" rel="noreferrer">
+              open an issue
+            </a>{' '}
+            or <a href={listingHref}>email us</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <ConversionBand />
+</BaseLayout>
+
+<style>
+  .growth-section {
+    padding: clamp(80px, 9vw, 130px) 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--section-deep);
+  }
+  .adopters-section {
+    padding: clamp(72px, 8vw, 112px) 0 clamp(96px, 11vw, 150px);
+  }
+  .adopters-title {
+    max-width: 760px;
+    margin-bottom: clamp(28px, 3.4vw, 44px);
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  /* A hairline grid: the 1px gaps show the line colour behind the cells. Twenty entries fill
+     four, two or one columns without an empty cell. */
+  .adopters-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    list-style: none;
+    border-block: 1px solid var(--line);
+    background: var(--line);
+  }
+  .adopter {
+    display: flex;
+    min-height: 224px;
+    flex-direction: column;
+    padding: 26px 24px 24px;
+    background: var(--ink);
+  }
+  .adopter h3 {
+    font-size: 1.14rem;
+    font-weight: 620;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+  .adopter__about {
+    margin-top: 10px;
+    color: var(--muted-bright);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  .adopter__meta {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 22px;
+    color: var(--muted);
+    font-size: 0.76rem;
+    gap: 2px 8px;
+  }
+  .adopter__meta span + span::before {
+    margin-right: 8px;
+    content: '·';
+  }
+  .adopter__repo {
+    margin-top: 6px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .adopter__repo a {
+    color: var(--muted-bright);
+    text-decoration: none;
+  }
+  .adopter__repo a:hover {
+    color: var(--lime);
+  }
+  .adopter__repo > span {
+    margin-left: 8px;
+    white-space: nowrap;
+  }
+
+  .adopters-after {
+    display: grid;
+    margin-top: clamp(36px, 4vw, 56px);
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 24px clamp(28px, 6vw, 96px);
+  }
+  .adopters-more {
+    font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+    font-weight: 540;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+  .adopters-private {
+    max-width: 620px;
+    font-size: 1.05rem;
+  }
+  .adopters-note {
+    max-width: 620px;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+  .adopters-note a {
+    color: var(--muted-bright);
+    text-underline-offset: 0.2em;
+  }
+  .adopters-note a:hover {
+    color: var(--lime);
+  }
+
+  @media (max-width: 1050px) {
+    .adopters-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .adopters-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .adopter {
+      min-height: 0;
+      padding: 22px 0;
+    }
+    .adopters-after {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

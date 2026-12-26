@@ -295,6 +295,7 @@ test('company navigation exposes about, people, jobs, and conversion actions', a
   }
   await page.getByRole('button', { name: 'Company' }).click();
   await expect(page.getByRole('link', { name: /^About/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Who uses ArchUnit/ }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /^Mission/ }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /^Principles/ }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /^People/ }).first()).toBeVisible();
@@ -311,6 +312,53 @@ test('company navigation exposes about, people, jobs, and conversion actions', a
     'href',
     /^mailto:lks\.niessen@gmail\.com/,
   );
+});
+
+test('who uses ArchUnit names public adopters in text, each with its repository', async ({
+  page,
+}) => {
+  const response = await page.goto('/who-uses-archunit/');
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: /who uses archunit/i, level: 1 })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://www.archunit.net/who-uses-archunit/',
+  );
+
+  await expect(page.getByRole('heading', { name: /from one repository to 151/i })).toBeVisible();
+  await expect(page.locator('.growth-chart__line')).toHaveCount(1);
+  await expect(page.locator('.growth-chart__end')).toHaveText('151');
+  await expect(page.locator('.growth-data tbody tr')).toHaveCount(15);
+  const libraries = page.locator('.growth-libraries li');
+  await expect(libraries).toHaveCount(5);
+  await expect(libraries.first()).toContainText('117');
+  await expect(page.locator('.growth-libraries')).not.toContainText('ArchUnitZig');
+  const plot = page.locator('.growth-chart__plot');
+  await plot.focus();
+  await expect(page.locator('.growth-chart__tooltip strong')).toHaveText('151');
+  await page.keyboard.press('Home');
+  await expect(page.locator('.growth-chart__tooltip strong')).toHaveText('1');
+
+  const entries = page.locator('.adopter');
+  await expect(entries).toHaveCount(20);
+  await expect(entries.first().getByRole('heading', { level: 3 })).toHaveText('Neo4j Labs');
+  await expect(page.locator('.adopter a[href^="https://github.com/"]')).toHaveCount(20);
+  await expect(page.locator('.adopters-section img')).toHaveCount(0);
+
+  await expect(page.getByText('…and many more.')).toBeVisible();
+  await expect(
+    page.getByText(
+      'This list only covers public repositories. ArchUnit also has strong enterprise adoption in private codebases.',
+    ),
+  ).toBeVisible();
+  await expect(page.locator('.adopters-note')).toContainText('Compiled in December 2026.');
+  await expect(page.locator('.adopters-note')).toContainText('does not imply endorsement');
+  await expect(page.locator('body')).not.toContainText(String.fromCodePoint(0x2014));
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test('enterprise navigation and sales resources are complete', async ({ page }) => {
