@@ -1,4 +1,6 @@
 ---
+import EvidenceList from '@components/EvidenceList.astro';
+import SectionHeading from '@components/SectionHeading.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 
 const schema = {
@@ -35,6 +37,22 @@ const schema = {
           reviewable, and easy to change deliberately.
         </p>
       </div>
+    </div>
+  </section>
+
+  <section
+    class="home-section evidence-section"
+    id="teams"
+    aria-label="Teams that enforce architecture in code"
+  >
+    <div class="shell">
+      <SectionHeading
+        eyebrow="Ranked by the evidence"
+        title="The best teams already do it."
+        accent={2}
+        copy="They have the strongest models, some of them unreleased, and they still enforce architecture in code instead of trusting a prompt. Ranked by how clearly each team says so on the record, then by size."
+      />
+      <EvidenceList />
     </div>
   </section>
 
@@ -162,3 +180,10 @@ const schema = {
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .evidence-section {
+    padding-bottom: clamp(64px, 7vw, 96px);
+    border-bottom: 1px solid var(--line);
+  }
+</style>

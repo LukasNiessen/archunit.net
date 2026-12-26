@@ -1,0 +1,157 @@
+---
+/**
+ * A YouTube film that loads only when someone asks for it. The poster is a local image and the
+ * link works without JavaScript (it opens YouTube). With JavaScript, a click swaps the poster for
+ * the privacy-enhanced player in place and starts it; starting another film puts the previous
+ * one back to its poster, so only one plays at a time.
+ */
+interface Props {
+  youtubeId: string;
+  /** What the film is called, for the play button's label and the player's title. */
+  title: string;
+  /** Poster path without the size suffix, e.g. /images/teams/openai */
+  poster: string;
+  duration: string;
+  sizes?: string;
+}
+
+const {
+  youtubeId,
+  title,
+  poster,
+  duration,
+  sizes = '(max-width: 760px) 100vw, 620px',
+} = Astro.props;
+---
+
+<div class="video-facade" data-video-facade data-youtube-id={youtubeId} data-title={title}>
+  <a
+    class="video-facade__poster"
+    href={`https://www.youtube.com/watch?v=${youtubeId}`}
+    target="_blank"
+    rel="noreferrer"
+    aria-label={`Play the film: ${title} (${duration})`}
+  >
+    <img
+      src={`${poster}-1280.jpg`}
+      srcset={`${poster}-640.jpg 640w, ${poster}-1280.jpg 1280w`}
+      sizes={sizes}
+      width="1280"
+      height="720"
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
+    <span class="video-facade__play" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="14" height="14">
+        <path d="M7 4.5v15l12.5-7.5z"></path>
+      </svg>
+      Watch
+      <span class="video-facade__duration">{duration}</span>
+    </span>
+  </a>
+</div>
+
+<script>
+  const facades = document.querySelectorAll<HTMLElement>('[data-video-facade]');
+  const posters = new Map<HTMLElement, HTMLAnchorElement>();
+
+  const reset = (facade: HTMLElement) => {
+    const poster = posters.get(facade);
+    if (!poster) return;
+    facade.replaceChildren(poster);
+    facade.classList.remove('is-playing');
+  };
+
+  facades.forEach((facade) => {
+    const poster = facade.querySelector<HTMLAnchorElement>('.video-facade__poster');
+    if (!poster) return;
+    posters.set(facade, poster);
+    poster.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+        return;
+      event.preventDefault();
+      facades.forEach((other) => {
+        if (other !== facade) reset(other);
+      });
+      const id = facade.dataset.youtubeId ?? '';
+      const player = document.createElement('iframe');
+      player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1`;
+      player.title = facade.dataset.title ?? 'Video';
+      player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.allowFullscreen = true;
+      player.referrerPolicy = 'strict-origin-when-cross-origin';
+      facade.replaceChildren(player);
+      facade.classList.add('is-playing');
+      player.focus();
+    });
+  });
+</script>
+
+<style>
+  .video-facade {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    background: #03060a;
+  }
+  .video-facade__poster {
+    position: absolute;
+    inset: 0;
+    display: block;
+    color: #fff;
+  }
+  .video-facade__poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .video-facade__play {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px 7px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    background: rgba(5, 8, 14, 0.7);
+    backdrop-filter: blur(6px);
+    font-size: 0.8rem;
+    font-weight: 650;
+    line-height: 1;
+    transition:
+      background 160ms ease,
+      border-color 160ms ease;
+  }
+  .video-facade__play svg {
+    fill: currentColor;
+  }
+  .video-facade__duration {
+    color: rgba(255, 255, 255, 0.66);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .video-facade__poster:hover .video-facade__play,
+  .video-facade__poster:focus-visible .video-facade__play {
+    border-color: rgba(255, 255, 255, 0.55);
+    background: rgba(5, 8, 14, 0.88);
+  }
+  .video-facade__poster:focus-visible {
+    outline: 2px solid var(--lime);
+    outline-offset: -4px;
+  }
+  .video-facade :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>

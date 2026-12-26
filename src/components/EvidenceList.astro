@@ -1,0 +1,119 @@
+---
+/**
+ * The ranked list of teams that enforce architecture in code, each with its film. The copy says
+ * what each team said on the record and labels the kind of evidence, which is what the rank
+ * follows. Used on Why architecture tests.
+ */
+import VideoFacade from '@components/VideoFacade.astro';
+import { teamEvidence } from '@data/evidence';
+---
+
+<ol class="evidence-list">
+  {teamEvidence.map((team, index) => (
+    <li class="evidence-row" id={'team-' + team.slug}>
+      <div class="evidence-row__copy">
+        <p class="evidence-row__meta">
+          <span class="evidence-row__rank">{String(index + 1).padStart(2, '0')}</span>
+          <strong>{team.company}</strong>
+          <span class="evidence-row__kind">{team.evidence}</span>
+        </p>
+        <h3>{team.claim}</h3>
+        <p class="evidence-row__summary">{team.summary}</p>
+        <blockquote class="evidence-row__quote">
+          <p>“{team.quote}”</p>
+          <footer>
+            {team.speaker} · {team.source}
+          </footer>
+        </blockquote>
+      </div>
+      <VideoFacade
+        youtubeId={team.youtubeId}
+        title={team.claim}
+        poster={'/images/teams/' + team.slug}
+        duration={team.duration}
+      />
+    </li>
+  ))}
+</ol>
+<p class="evidence-note">
+  Quotes are verbatim from public talks and interviews, and each film’s YouTube description links
+  its sources. ArchUnit is not affiliated with these companies, and none of them is said to use
+  ArchUnit.
+</p>
+
+<style>
+  .evidence-list {
+    list-style: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .evidence-row {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(32px, 5vw, 80px);
+    padding-block: clamp(40px, 5vw, 64px);
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 96px;
+  }
+  .evidence-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .evidence-row__meta strong {
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 1.02rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+  .evidence-row h3 {
+    margin-block: 18px 16px;
+    font-size: clamp(1.55rem, 2.3vw, 2.15rem);
+    line-height: 1.06;
+  }
+  .evidence-row__summary {
+    max-width: 560px;
+    color: var(--muted-bright);
+  }
+  .evidence-row__quote {
+    max-width: 560px;
+    margin-top: 22px;
+    padding-left: 18px;
+    border-left: 2px solid var(--line-strong);
+  }
+  .evidence-row__quote p {
+    color: var(--text);
+    font-family: var(--au-serif, Georgia, serif);
+    font-size: 1.08rem;
+    font-style: italic;
+    line-height: 1.45;
+  }
+  .evidence-row__quote footer {
+    margin-top: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+  }
+  .evidence-note {
+    max-width: 720px;
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+  @media (max-width: 900px) {
+    .evidence-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+  }
+</style>
