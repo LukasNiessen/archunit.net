@@ -50,10 +50,18 @@ describe('project catalogue', () => {
     }
   });
 
-  it('labels stable releases separately from previews and planned work', () => {
-    expect(stableProjects.map((project) => project.slug)).toEqual(['typescript', 'python']);
-    expect(projects.filter((project) => project.status === 'planned')).toHaveLength(1);
-    expect(projects.filter((project) => project.status === 'preview')).toHaveLength(6);
+  it('links each stable release to its repository, documentation and package', () => {
+    expect(stableProjects).toEqual(projects);
+    for (const project of projects) {
+      const owner = ['typescript', 'python'].includes(project.slug)
+        ? 'LukasNiessen'
+        : 'dragonsec-ai';
+      expect(project.repo).toMatch(new RegExp('^https://github\\.com/' + owner + '/'));
+      expect(project.release).toMatch(/^[1-9]\d*\.\d+\.\d+$/);
+      expect(project.logo).toBe(project.slug);
+      expect(project.packageUrl).toMatch(/^https:\/\//);
+      expect(project.docsUrl).toMatch(/^https:\/\//);
+    }
   });
 });
 
@@ -115,9 +123,11 @@ describe('statistics snapshot', () => {
         .filter((library) => ['go', 'zig'].includes(library.slug))
         .every((library) => library.downloadAccess === 'not-reported'),
     ).toBe(true);
-    expect(libraryStats.find((library) => library.slug === 'php')?.packageStatus).toMatch(
-      /No Composer package/i,
-    );
+    expect(libraryStats.find((library) => library.slug === 'php')).toMatchObject({
+      packageStatus: 'Published on Packagist',
+      downloadAccess: 'public',
+      lifetimeDownloads: expect.any(Number),
+    });
   });
 });
 

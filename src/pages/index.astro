@@ -8,11 +8,10 @@ import SectionHeading from '@components/SectionHeading.astro';
 import VerificationFunnel from '@components/VerificationFunnel.astro';
 import { contributors } from '@data/contributors';
 import { postsByNewest } from '@data/posts';
-import { githubRepositoriesUrl, projects, stableProjects } from '@data/projects';
+import { githubRepositoriesUrl, projects } from '@data/projects';
 import { enterpriseResources } from '@data/resources';
 import BaseLayout from '@layouts/BaseLayout.astro';
 
-const previewProjects = projects.filter((project) => project.status !== 'stable');
 const libraryAccents = JSON.stringify(projects.map((project) => project.accent));
 const codeProjects = projects;
 const homeSchema = [
@@ -74,7 +73,7 @@ const homeSchema = [
           </a>
           <a
             class="button button--ghost"
-            href="https://github.com/LukasNiessen/ArchUnitTS"
+            href={githubRepositoriesUrl}
             target="_blank"
             rel="noreferrer"
           >
@@ -202,15 +201,10 @@ const homeSchema = [
         eyebrow="The library family"
         title="Architecture tests in the language you already ship."
         accent={2}
-        copy="Start with the mature TypeScript and Python libraries, evaluate the active previews, or help shape the next ecosystem."
+        copy="All nine libraries have stable releases. Choose your language for installation instructions, working examples, and documentation."
       />
-      <div class="featured-projects">
-        {stableProjects.map((project) => (
-          <ProjectCard project={project} featured />
-        ))}
-      </div>
       <div class="project-grid">
-        {previewProjects.map((project) => (
+        {projects.map((project) => (
           <ProjectCard project={project} />
         ))}
       </div>

@@ -2,19 +2,17 @@
 import type { ProjectLogo } from '@data/projects';
 
 interface Props {
-  monogram: string;
-  name: string;
-  accent: string;
-  accentSoft: string;
   size?: 'small' | 'medium' | 'large';
-  logo?: ProjectLogo | undefined;
+  logo: ProjectLogo;
 }
 
-const { monogram, name, accent, accentSoft, size = 'medium', logo } = Astro.props;
-const style = '--mark-accent:' + accent + ';--mark-soft:' + accentSoft;
+const { size = 'medium', logo } = Astro.props;
 const logoSources: Record<ProjectLogo, string> = {
   typescript: '/logos/archunitts.png',
   python: '/logos/archunitpython.png',
+  dotnet: '/logos/archunitnet.png',
+  zig: '/logos/archunitzig.png',
+  php: '/logos/archunitphp.png',
   go: '/logos/archunitgo.jpg',
   rust: '/logos/archunitrust.png',
   ruby: '/logos/archunitruby.png',
@@ -22,15 +20,6 @@ const logoSources: Record<ProjectLogo, string> = {
 };
 ---
 
-<span
-  class:list={['project-mark', 'project-mark--' + size, { 'project-mark--image': logo }]}
-  style={style}
-  aria-hidden="true"
->
-  {logo ? (
-    <img src={logoSources[logo]} alt="" width="96" height="96" loading="lazy" />
-  ) : (
-    <span>{monogram}</span>
-  )}
-  <span class="sr-only">{name}</span>
+<span class:list={['project-mark', 'project-mark--' + size]} aria-hidden="true">
+  <img src={logoSources[logo]} alt="" width="96" height="96" loading="lazy" />
 </span>

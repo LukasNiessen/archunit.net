@@ -43,6 +43,7 @@ const schema = [
     name: project.name,
     description: project.longDescription,
     codeRepository: project.repo,
+    version: project.release,
     programmingLanguage: project.language,
     license: project.license,
     runtimePlatform: project.runtime,
@@ -81,14 +82,7 @@ const schema = [
         <div class="detail-hero__grid">
           <div>
             <div class="detail-title-row">
-              <ProjectMark
-                monogram={project.monogram}
-                name={project.name}
-                accent={project.accent}
-                accentSoft={project.accentSoft}
-                size="large"
-                logo={project.logo}
-              />
+              <ProjectMark size="large" logo={project.logo} />
               <h1>{project.name}</h1>
             </div>
             <p class="detail-lede">
@@ -96,7 +90,9 @@ const schema = [
               {project.longDescription}
             </p>
             <div class="detail-meta">
-              {project.slug === 'php' && <span>{project.statusLabel}</span>}
+              <span>
+                {project.statusLabel} {project.release}
+              </span>
               <span>{project.runtime}</span>
               <span>{project.license}</span>
             </div>
@@ -271,7 +267,7 @@ const schema = [
         <CodeWindow
           code={project.deepDiveCode}
           filename={project.deepDiveFilename}
-          language={project.codeLanguage}
+          language={project.deepDiveLanguage ?? project.codeLanguage}
           copy
         />
       </div>
@@ -317,10 +313,10 @@ const schema = [
       <div class="shell">
         <div class="maturity-panel" data-reveal>
           <div class="maturity-copy">
-            <p class="eyebrow">
-              {project.slug === 'php' ? 'Current maturity' : 'Release and compatibility'}
-            </p>
-            <h2>{project.slug === 'php' ? project.statusLabel : project.release}</h2>
+            <p class="eyebrow">Release and compatibility</p>
+            <h2>
+              {project.name} {project.release}
+            </h2>
             <p>{project.maturityNote}</p>
             {project.packageUrl && (
               <div class="detail-actions">

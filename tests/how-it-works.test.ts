@@ -23,10 +23,13 @@ const expectedLanguages: WalkthroughLanguageId[] = [
   'ruby',
   'go',
   'zig',
+  'dotnet',
+  'java',
+  'php',
 ];
 
 describe('how-it-works walkthrough data', () => {
-  it('supports all six required languages across every walkthrough stage', () => {
+  it('supports all nine languages across every walkthrough stage', () => {
     expect(walkthroughLanguages.map((lang) => lang.id)).toEqual(expectedLanguages);
 
     for (const id of expectedLanguages) {
@@ -60,7 +63,7 @@ describe('how-it-works walkthrough data', () => {
   it('defines chapters, ecosystem matrix, Tarjan steps, and real captured trace cleanly', () => {
     expect(walkthroughChapters).toHaveLength(8);
     expect(new Set(walkthroughChapters.map((c) => c.id)).size).toBe(8);
-    expect(ecosystemComparison.length).toBeGreaterThanOrEqual(7);
+    expect(ecosystemComparison).toHaveLength(expectedLanguages.length);
     expect(tarjanSimulationSteps).toHaveLength(6);
     expect(tarjanSimulationSteps.map((s) => s.step)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(realTrace).toHaveLength(17);

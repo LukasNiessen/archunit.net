@@ -56,13 +56,13 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
     title: 'Caching, benchmarking, and large-codebase performance',
     shortTitle: 'Caching & performance',
     summary:
-      'Why graph extraction dominates runtime, how every ArchUnit library caches extracted graphs safely without corrupting concurrent tests, and what real benchmarks show on multi-thousand-file repositories.',
+      'How the nine libraries reuse analysis across rules, when to refresh cached data, and what benchmarks show on large repositories.',
     cardDescription:
       'See how process-wide graph caches, header-only parsing, defensive cloning, and generation counters keep multi-rule architecture suites fast at scale.',
     readingTime: '7 min read',
     keyTakeaways: [
       'Extracting a dependency graph parses thousands of files; evaluating a rule over the in-memory graph takes milliseconds.',
-      'Every library memoizes extraction by a canonical key encoding every option that can change the graph.',
+      'The inputs that identify a cached analysis vary by library, from project roots and exclusions to fingerprints of source files.',
       'Parallel test safety requires distinct primitives per runtime: Promise deduplication in TS, generation-counted RwLock in Rust, defensive slice cloning in Go, and Wyhash + @typeInfo reflection in Zig.',
     ],
     sections: [
@@ -105,12 +105,12 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
       },
       {
         id: 'cache-design-across-languages',
-        heading: 'How all six libraries design their process-wide graph cache',
+        heading: 'How the nine libraries reuse analysis',
         paragraphs: [
           'A naive global map looks simple until parallel test runners, mutable slices, or newly added extraction options introduce subtle bugs. Each ArchUnit library solves cache soundness using the concurrency and ownership idioms of its own runtime.',
         ],
         table: {
-          headers: ['Library', 'Cache structure', 'Concurrency & safety guarantee', 'Invalidation'],
+          headers: ['Library', 'Cache structure', 'How reuse works', 'Invalidation'],
           rows: [
             {
               label: 'ArchUnitTS',
@@ -160,6 +160,30 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
                 'clearGraphCache() or explicit clear_cache flag',
               ],
             },
+            {
+              label: 'ArchUnit.NET',
+              values: [
+                'ConcurrentDictionary with lazy graph construction',
+                'Concurrent checks share a single extraction. A failed build removes its cache entry.',
+                'GraphCache.Clear() or CheckOptions.ClearCache',
+              ],
+            },
+            {
+              label: 'ArchUnitJava',
+              values: [
+                'Optional file-backed SafeAnalysisCache',
+                'Readers validate the key and payload digest. Writers use JVM and file locks.',
+                'A different input fingerprint selects a new key. Invalid entries are replaced.',
+              ],
+            },
+            {
+              label: 'ArchUnitPHP',
+              values: [
+                'One analysis per context and two recently used entries shared in the process',
+                'Each check verifies source, manifests, installed packages and include lookups before reuse.',
+                'new CheckOptions(clearGraphCache: true)',
+              ],
+            },
           ],
         },
       },
@@ -201,8 +225,8 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
           'Each language library exploits structural properties of its own toolchain to avoid wasted work. ArchUnitGo passes parser.ImportsOnly | parser.SkipObjectResolution to go/parser so Go never parses function bodies and asks go/packages for NeedName | NeedFiles | NeedModule without running the type checker. ArchUnitPython prunes excluded directories in place inside os.walk() so it never touches thousands of files inside .venv or node_modules. ArchUnitRuby profiles real-world checkouts like Ruby on Rails (3,444 Ruby files, 6,560 literal imports, 9,913 graph edges) to pinpoint where filesystem enumeration, Prism parsing, and feature resolution spend time.',
         ],
         callout: {
-          label: 'Why ArchUnit does not stat every file to auto-invalidate caches',
-          body: 'Checking modification timestamps across thousands of files on every rule check would pay much of the filesystem cost that caching exists to eliminate. Because unit test runs analyze one stable working tree per process, explicit clearCache handles fixture-writing tests cleanly while keeping normal suites instant.',
+          label: 'When tests edit their own fixtures',
+          body: 'A new file can change a dependency graph while the test process is still running. In .NET, call GraphCache.Clear() before the next check. PHP verifies source contents on each lookup and also lets you force a rebuild.',
         },
       },
     ],
@@ -282,7 +306,8 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
         id: 'johnson-and-bounds',
         heading: 'Phase 2: Johnson’s elementary circuits and combinatorial bounds',
         paragraphs: [
-          'For each surviving SCC with at least two vertices, ArchUnit runs Johnson’s algorithm (1975) to enumerate every elementary circuit (a closed path that repeats no intermediate vertex).',
+          'ArchUnitGo and ArchUnitPHP use Johnson’s algorithm to enumerate elementary circuits within cyclic components. An elementary circuit closes the loop without repeating any intermediate vertex.',
+          'ArchUnitRust reports the shortest cycle through each file involved in a cycle. Two paths may overlap, so removing one dependency and rerunning the test can reveal another loop through the same file.',
           'Johnson solves both problems of naive DFS. By processing start vertices in sorted order and restricting each search to vertices >= start, every cycle is reported once, canonically rooted at its smallest label. By marking a vertex blocked when leaving it without closing a cycle, and recording which neighbours it waits on in blockedOn, Johnson guarantees O((|V| + |E|)(c + 1)) time where c is the number of elementary circuits found.',
         ],
         callout: {
@@ -323,27 +348,27 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
     summary:
       'How ArchUnit reconciles wildly different language runtimes, module systems, and frameworks into one shared directed-graph contract without lying about what static analysis can prove.',
     cardDescription:
-      'Compare compiler-backed and AST-only extractors across TypeScript, Python, Rust, Ruby, Go, Zig, Java, and .NET, and see how every adapter converges on one Edge model.',
+      'Compare source and bytecode analysis across TypeScript, Python, Rust, Ruby, Go, Zig, Java, .NET and PHP.',
     readingTime: '8 min read',
     keyTakeaways: [
-      'Every ArchUnit extractor terminates in the same core abstraction: a directed graph of normalized Edges plus marker self-edges for isolated files.',
-      'Compiler-backed adapters (TypeScript, Go, Java, .NET) lean on official build metadata; pure-AST adapters (Python, Ruby, Rust, Zig) avoid executing untrusted user or build code.',
+      'A dependency graph can represent files, types or packages. Each implementation preserves the evidence needed to explain a violation.',
+      'Java reads compiled classes. C# uses Roslyn to resolve symbols. PHP combines syntax trees with Composer metadata.',
       'Frameworks like Ruby on Rails, Nx, Django, and multi-project .NET solutions require explicit boundary and path-resolution awareness.',
     ],
     sections: [
       {
         id: 'one-normalized-edge-contract',
-        heading: 'Everything above extraction shares one directed-graph contract',
+        heading: 'One graph model, different kinds of evidence',
         paragraphs: [
-          'The secret to building a family of polyglot architecture-testing libraries is drawing a strict architectural seam right after extraction. Everything below that seam is deeply native to the language; everything above it operates on pure graph mathematics.',
-          'Whether the repository is written in TypeScript, Python, Rust, Ruby, Go, or Zig, the extractor produces normalized directed edges with four universal fields: source, target, external, and importKinds. Every discovered project file also receives a self-edge (source == target) so files with zero outgoing imports are never silently dropped from naming, location, or metric rules.',
+          'A rule that keeps the domain independent of the database needs to know which part of the application depends on which other part. The evidence behind that relationship depends on the language.',
+          'For example, a PHP import and constructor parameter can point to the same class. Java can find that dependency in the compiled field or method signature. Both let the developer trace a forbidden edge back to the code that created it.',
         ],
         table: {
           headers: [
             'Language',
             'Extractor strategy',
             'Edge target granularity',
-            'Ignore directive syntax',
+            'Exclusions and filters',
           ],
           rows: [
             {
@@ -394,6 +419,30 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
                 '// archunit: ignore [targets] + .archignore',
               ],
             },
+            {
+              label: 'Java',
+              values: [
+                'JDK Class-File API over class directories and JARs',
+                'Types, packages and member references',
+                '.archignore and import filters',
+              ],
+            },
+            {
+              label: 'C# / .NET',
+              values: [
+                'Roslyn compilation and semantic binding',
+                'Source files within and across projects',
+                '// archunit: ignore or IgnoreGeneratedCode',
+              ],
+            },
+            {
+              label: 'PHP',
+              values: [
+                'PHP-Parser with Composer autoload metadata',
+                'Files, types, namespaces and Composer packages',
+                '.archignore or // archunit:ignore <reference-kind> <target>',
+              ],
+            },
           ],
         },
       },
@@ -402,7 +451,7 @@ export const deepDiveArticles: HowItWorksDeepDiveArticle[] = [
         heading: 'Compiler-backed extractors vs. pure syntax extractors',
         paragraphs: [
           'Different ecosystems make different tradeoffs between build-system accuracy and zero-execution safety. TypeScript path aliases and monorepo project references cannot be resolved accurately without consulting tsconfig.json through the TypeScript compiler API. Similarly, Go build tags and vendoring belong to the Go toolchain, so ArchUnitGo queries go/packages for package file membership while avoiding expensive type-checking.',
-          'By contrast, dynamic languages like Python and Ruby cannot safely execute user code just to inspect imports, and Zig build.zig files are arbitrary Zig programs. Those adapters rely strictly on official syntax parsers (Python ast, Ruby Prism, Rust syn, Zig std.zig.Ast) combined with deterministic filesystem and manifest resolution.',
+          'Python, Ruby, Rust and Zig pair syntax parsers with filesystem or manifest information. PHP reads Composer autoload paths and resolves class names against declarations. The resulting graph can distinguish an internal file from a vendor package without booting the application.',
         ],
         callout: {
           label: 'What about bytecode and platform ecosystems like Java and .NET?',

@@ -11,8 +11,9 @@ test('homepage presents the full library family', async ({ page }) => {
     page.getByRole('heading', { name: /architecture tests in the language/i }),
   ).toBeVisible();
   await expect(page.locator('.project-card')).toHaveCount(9);
-  await expect(page.locator('.project-card .status-pill')).toHaveCount(1);
-  await expect(page.locator('.project-card .status-pill')).toHaveText(/Foundation stage/i);
+  await expect(page.locator('.project-card .status-pill')).toHaveText(
+    Array.from({ length: 9 }, () => /^Stable \d+\.\d+\.\d+$/),
+  );
   await expect(page.getByRole('tab')).toHaveCount(9);
   await expect(page.locator('.site-header .brand-wordmark')).toHaveText('ArchUnit');
   await expect(page.locator('.site-header .brand-wordmark span')).toHaveCount(0);
@@ -99,9 +100,11 @@ test('every implementation has an indexable detail page', async ({ page }) => {
     await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
     await expect(page.locator('.documentation-topic')).toHaveCount(3);
     await expect(page.locator('.adoption-panel')).toHaveCount(1);
-    if (slug !== 'php') {
-      await expect(page.locator('.detail-meta')).not.toContainText(/Production ready|preview/i);
-    }
+    await expect(page.locator('.detail-meta')).toContainText(/Stable \d+\.\d+\.\d+/);
+    const logo = page.locator('.detail-title-row .project-mark img');
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
     if (slug === 'java') {
       await expect(page.getByRole('link', { name: /Documentation/i }).first()).toHaveAttribute(
         'href',
@@ -189,21 +192,29 @@ test('ArchUnitGo uses its official mark, a muted demo, and readable installation
   );
 });
 
-test('ArchUnitRuby and ArchUnitJava use their official marks', async ({ page }) => {
-  for (const [slug, logo] of [
-    ['ruby', '/logos/archunitruby.png'],
-    ['java', '/logos/archunitjava.png'],
+test('all libraries use their official logos in the catalogue and statistics', async ({ page }) => {
+  const logos = {
+    typescript: 'archunitts.png',
+    python: 'archunitpython.png',
+    dotnet: 'archunitnet.png',
+    ruby: 'archunitruby.png',
+    rust: 'archunitrust.png',
+    zig: 'archunitzig.png',
+    go: 'archunitgo.jpg',
+    java: 'archunitjava.png',
+    php: 'archunitphp.png',
+  };
+  for (const [path, selector] of [
+    ['/', '.project-card'],
+    ['/stats/', '.stars-row'],
   ] as const) {
-    await page.goto('/' + slug + '/');
-    await expect(page.locator('.detail-title-row .project-mark img')).toHaveAttribute('src', logo);
-    await page.goto('/');
-    await expect(
-      page.locator('.project-card[href="/' + slug + '/"] .project-mark img'),
-    ).toHaveAttribute('src', logo);
-    await page.goto('/stats/');
-    await expect(
-      page.locator('.stars-row[href="/' + slug + '/"] .project-mark img'),
-    ).toHaveAttribute('src', logo);
+    await page.goto(path);
+    for (const [slug, file] of Object.entries(logos)) {
+      await expect(page.locator(`${selector}[href="/${slug}/"] .project-mark img`)).toHaveAttribute(
+        'src',
+        '/logos/' + file,
+      );
+    }
   }
 });
 
@@ -438,7 +449,7 @@ test('blog index and adapted articles are statically accessible', async ({ page 
   }
 });
 
-test('the how-it-works walkthrough explains the graph model, all six languages, and interactive visuals', async ({
+test('the how-it-works walkthrough explains the graph model, all nine languages, and interactive visuals', async ({
   page,
 }) => {
   await page.goto('/how-archunit-works/');
@@ -448,8 +459,17 @@ test('the how-it-works walkthrough explains the graph model, all six languages, 
   await expect(page.locator('.hw-chapters a')).toHaveCount(8);
 
   const globalTabs = page.locator('[data-global-lang-tab]');
-  await expect(globalTabs).toHaveCount(6);
-  await expect(globalTabs).toHaveText(['TypeScript', 'Python', 'Rust', 'Ruby', 'Go', 'Zig']);
+  await expect(globalTabs).toHaveText([
+    'TypeScript',
+    'Python',
+    'Rust',
+    'Ruby',
+    'Go',
+    'Zig',
+    '.NET',
+    'Java',
+    'PHP',
+  ]);
   await expect(page.locator('#global-lang-tab-typescript')).toHaveAttribute(
     'aria-selected',
     'true',
@@ -478,7 +498,7 @@ test('the how-it-works walkthrough explains the graph model, all six languages, 
   await expect(explorer).toHaveAttribute('data-mode', 'cycle');
   await expect(explorer.getByText('1 cycle detected')).toBeVisible();
 
-  // Keyboard navigation + synchronized 6-language switching across all chapters
+  // Keyboard navigation and synchronized language switching across all chapters
   const tsTab = page.locator('#global-lang-tab-typescript');
   await tsTab.focus();
   await tsTab.press('ArrowRight');
@@ -489,19 +509,28 @@ test('the how-it-works walkthrough explains the graph model, all six languages, 
   await expect(page.getByText(/Mutate dirnames/i)).toBeVisible();
 
   await page.locator('#global-lang-tab-python').press('End');
-  await expect(page.locator('#global-lang-tab-zig')).toBeFocused();
-  await expect(page.locator('#global-lang-tab-zig')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#ingest-code-panel-zig')).toBeVisible();
-  await expect(page.locator('#ingest-code-panel-zig')).toContainText('std.zig.Ast.parse');
+  await expect(page.locator('#global-lang-tab-php')).toBeFocused();
+  await expect(page.locator('#global-lang-tab-php')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#ingest-code-panel-php')).toBeVisible();
+  await expect(page.locator('#ingest-code-panel-php')).toContainText('NodeTraverser');
 
-  await page.locator('#global-lang-tab-zig').press('Home');
+  await page.locator('#global-lang-tab-php').press('Home');
   await expect(tsTab).toBeFocused();
   await expect(page.locator('[data-global-lang-bar] [role="tab"][tabindex="0"]')).toHaveCount(1);
 
-  // Switch to Rust, Ruby, Go and verify real code renders in every stage
+  for (const [slug, code] of [
+    ['zig', 'std.zig.Ast.parse'],
+    ['dotnet', 'CSharpCompilation.Create'],
+    ['java', 'classFile.parse'],
+  ] as const) {
+    await page.locator('#global-lang-tab-' + slug).click();
+    await expect(page.locator('#ingest-code-panel-' + slug)).toBeVisible();
+    await expect(page.locator('#ingest-code-panel-' + slug)).toContainText(code);
+  }
+
   await page.locator('#global-lang-tab-rust').click();
   await expect(page.locator('#ingest-code-panel-rust')).toContainText('MetadataCommand');
-  await expect(page.locator('#cycle-algo-panel-rust')).toContainText('self.lowlinks');
+  await expect(page.locator('#cycle-algo-panel-rust')).toContainText('shortest_cycles');
 
   await page.locator('#global-lang-tab-ruby').click();
   await expect(page.locator('#ingest-code-panel-ruby')).toContainText('Prism.parse');
@@ -560,7 +589,19 @@ test('the how-it-works walkthrough explains the graph model, all six languages, 
   // Zero horizontal overflow down to 320px and 375px
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/how-archunit-works/');
+    await page.goto('/how-archunit-works/?language=php');
+    await expect(page.locator('#global-lang-tab-php')).toHaveAttribute('aria-selected', 'true');
+    const clipped = await page
+      .locator('[data-lang-tab][aria-selected="true"]')
+      .evaluateAll((tabs) =>
+        tabs
+          .filter((tab) => {
+            const bounds = tab.getBoundingClientRect();
+            return bounds.left < 0 || bounds.right > document.documentElement.clientWidth;
+          })
+          .map((tab) => tab.id),
+      );
+    expect(clipped).toEqual([]);
     const viewportWidth = await page.evaluate(() => ({
       client: document.documentElement.clientWidth,
       scroll: document.documentElement.scrollWidth,
@@ -595,10 +636,16 @@ test('every how-it-works deep-dive page renders with valid metadata and zero ove
   }
 });
 
-test('the walkthrough keeps its evidence readable without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+test('the walkthrough keeps its evidence readable without JavaScript', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    ...(baseURL ? { baseURL } : {}),
+  });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:4321/how-archunit-works/');
+  await page.goto('/how-archunit-works/');
   await expect(page.locator('[data-evidence-terminal] [data-log-line]')).toHaveCount(17);
   await expect(page.locator('[data-evidence-terminal] [data-log-line]').first()).toBeVisible();
   await expect(page.locator('[data-global-lang-bar]')).toBeHidden();
@@ -761,8 +808,8 @@ test('the new story and research pages do not overflow at 320px', async ({ page 
 
 test('stats, privacy, and thank-you pages expose intentional metadata', async ({ page }) => {
   await page.goto('/stats/');
-  await expect(page.getByText('1,455', { exact: true })).toBeVisible();
-  await expect(page.getByText('2,587,458', { exact: true })).toBeVisible();
+  await expect(page.getByText('1,459', { exact: true })).toBeVisible();
+  await expect(page.getByText('2,587,949', { exact: true })).toBeVisible();
   await expect(page.getByText('570,142', { exact: true })).toBeVisible();
   await expect(page.locator('.stars-row')).toHaveCount(9);
   await expect(page.locator('.downloads-table tbody tr')).toHaveCount(9);
@@ -773,7 +820,7 @@ test('stats, privacy, and thank-you pages expose intentional metadata', async ({
     'No ecosystem download counter',
   );
   await expect(page.locator('.downloads-table tbody tr', { hasText: 'ArchUnitPHP' })).toContainText(
-    'No package published',
+    'Published on Packagist',
   );
 
   await page.goto('/privacy/');
