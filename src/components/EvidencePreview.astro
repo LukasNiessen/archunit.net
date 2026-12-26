@@ -1,0 +1,119 @@
+---
+/**
+ * The homepage glimpse of the ranked evidence: the top three teams and their films, with a link to
+ * the full list on Why architecture tests.
+ */
+import SectionHeading from '@components/SectionHeading.astro';
+import VideoFacade from '@components/VideoFacade.astro';
+import { teamEvidence } from '@data/evidence';
+
+const leaders = teamEvidence.slice(0, 3);
+---
+
+<section class="home-section evidence-preview-section" aria-label="Teams that enforce architecture">
+  <div class="shell">
+    <SectionHeading
+      eyebrow="Why architecture tests"
+      title="The teams with the best models still enforce architecture in code."
+      accent={2}
+      copy="They have the strongest models, some of them unreleased. They still don’t leave structure to a prompt."
+    />
+    <ol class="evidence-preview">
+      {leaders.map((team, index) => (
+        <li>
+          <VideoFacade
+            youtubeId={team.youtubeId}
+            title={team.claim}
+            poster={'/images/teams/' + team.slug}
+            duration={team.duration}
+            sizes="(max-width: 900px) 100vw, 400px"
+          />
+          <p class="evidence-preview__meta">
+            <span>{String(index + 1).padStart(2, '0')}</span>
+            <strong>{team.company}</strong>
+          </p>
+          <h3>{team.claim}</h3>
+          <p class="evidence-preview__source">
+            {team.speaker} · {team.source}
+          </p>
+        </li>
+      ))}
+    </ol>
+    <div class="evidence-preview__foot">
+      <a class="evidence-preview__more" href="/why-architecture-tests/#teams">
+        All nine teams, ranked by the evidence →
+      </a>
+      <p>Verbatim quotes from public talks. ArchUnit is not affiliated with these companies.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .evidence-preview-section {
+    border-bottom: 1px solid var(--line);
+  }
+  .evidence-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(20px, 2.6vw, 32px);
+    list-style: none;
+  }
+  .evidence-preview__meta {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 22px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+  }
+  .evidence-preview__meta strong {
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.98rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .evidence-preview h3 {
+    margin-block: 12px 12px;
+    font-size: clamp(1.3rem, 1.75vw, 1.6rem);
+    line-height: 1.12;
+  }
+  .evidence-preview__source {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+  }
+  .evidence-preview__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px 32px;
+    margin-top: clamp(36px, 4vw, 52px);
+  }
+  .evidence-preview__foot p {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .evidence-preview__more {
+    display: inline-flex;
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .evidence-preview__more:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 900px) {
+    .evidence-preview {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 44px;
+    }
+  }
+</style>

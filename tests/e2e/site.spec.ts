@@ -720,6 +720,34 @@ test('research pages present the agent study and its PDF', async ({ page }) => {
   expect(missingAlt).toBe(0);
 });
 
+test('the evidence films stay posters until someone presses play', async ({ page }) => {
+  await page.goto('/why-architecture-tests/');
+  const rows = page.locator('.evidence-row');
+  await expect(rows).toHaveCount(9);
+  await expect(rows.first()).toContainText('OpenAI');
+  await expect(rows.last()).toContainText('Anthropic');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText(String.fromCodePoint(0x2014));
+
+  const spacex = page.locator('#team-spacex');
+  const poster = spacex.locator('.video-facade__poster');
+  await expect(poster).toHaveAttribute('href', 'https://www.youtube.com/watch?v=9nwLS0cElpE');
+  await poster.click();
+  await expect(spacex.locator('iframe')).toHaveAttribute(
+    'src',
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/9nwLS0cElpE\?autoplay=1/,
+  );
+
+  await page.locator('#team-shopify .video-facade__poster').click();
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect(spacex.locator('.video-facade__poster')).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.locator('.evidence-preview li')).toHaveCount(3);
+  await expect(page.locator('a[href="/why-architecture-tests/#teams"]')).toBeVisible();
+  await expect(page.locator('.evidence-preview iframe')).toHaveCount(0);
+});
+
 test('the new story and research pages do not overflow at 320px', async ({ page }) => {
   for (const route of ['/why-we-exist/', '/research/', '/research/death-by-a-thousand-imports/']) {
     await page.setViewportSize({ width: 320, height: 800 });
