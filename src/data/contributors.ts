@@ -21,7 +21,7 @@ export interface TeamMember {
   email?: string;
 }
 
-export const contactEmail = 'lks.niessen@gmail.com';
+export const contactEmail = 'hello@dragonsec.ai';
 
 export const team: TeamMember[] = [
   {
@@ -63,6 +63,7 @@ export const team: TeamMember[] = [
     cutoutUrl: '/team/lukas-niessen-cutout.png',
     linkedinUrl: 'https://www.linkedin.com/in/lukasniessen/',
     githubUrl: 'https://github.com/LukasNiessen',
+    email: 'lukas@dragonsec.ai',
   },
   {
     slug: 'tristan-kruse',
@@ -109,6 +110,7 @@ export const team: TeamMember[] = [
     slug: 'jan-heimann',
     name: 'Jan Heimann',
     role: 'AI and platform engineering',
+    email: 'jan@dragonsec.ai',
     bio: 'Jan brings applied AI, MLOps, and platform experience to the question of how architecture guardrails support fast-moving engineering teams.',
     headline: 'Connecting architecture guardrails to modern platform delivery.',
     profile: [

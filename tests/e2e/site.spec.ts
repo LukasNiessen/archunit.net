@@ -321,7 +321,7 @@ test('company navigation exposes about, people, jobs, and conversion actions', a
   await expect(page.locator('.job-opening')).toHaveCount(5);
   await expect(page.getByRole('link', { name: /apply by email/i }).first()).toHaveAttribute(
     'href',
-    /^mailto:lks\.niessen@gmail\.com/,
+    /^mailto:hello@dragonsec\.ai/,
   );
 });
 
@@ -443,7 +443,11 @@ test('every team member has a complete, indexable profile', async ({ page }) => 
       'href',
       slug === 'tristan-kruse'
         ? /^mailto:krusetristan1@gmail\.com/
-        : /^mailto:lks\.niessen@gmail\.com/,
+        : slug === 'lukas-niessen'
+          ? /^mailto:lukas@dragonsec\.ai/
+          : slug === 'jan-heimann'
+            ? /^mailto:jan@dragonsec\.ai/
+            : /^mailto:hello@dragonsec\.ai/,
     );
     const structuredData = await page.locator('script[type="application/ld+json"]').textContent();
     expect(structuredData).toContain('ProfilePage');
