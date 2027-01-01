@@ -860,9 +860,9 @@ test('the new story and research pages do not overflow at 320px', async ({ page 
 
 test('stats, privacy, and thank-you pages expose intentional metadata', async ({ page }) => {
   await page.goto('/stats/');
-  await expect(page.getByText('1,459', { exact: true })).toBeVisible();
-  await expect(page.getByText('2,587,949', { exact: true })).toBeVisible();
-  await expect(page.getByText('570,142', { exact: true })).toBeVisible();
+  await expect(page.getByText('1,478', { exact: true })).toBeVisible();
+  await expect(page.getByText('2,690,739', { exact: true })).toBeVisible();
+  await expect(page.getByText('596,683', { exact: true })).toBeVisible();
   await expect(page.locator('.stars-row')).toHaveCount(9);
   await expect(page.locator('.downloads-table tbody tr')).toHaveCount(9);
   await expect(
